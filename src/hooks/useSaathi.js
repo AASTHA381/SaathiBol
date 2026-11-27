@@ -1,0 +1,416 @@
+import { useEffect, useRef, useState } from 'react'
+import { SAMPLES } from '../lib/demo.js'
+import { backToCapture, emptyPatient, fromPicker, newSession, pickerNow, previewPatient, start, step } from '../lib/engine.js'
+import { P, pick } from '../lib/phrases.js'
+import { buildCase, saveCase } from '../lib/storage.js'
+import { createAdapter, realSpeechSupported } from '../speech/index.js'
+import { MicMeter } from '../speech/micMeter.js'
+import { cancelSpeech, hasVoiceFor, speakText } from '../speech/tts.js'
+
+const SILENCE_MS = 6000
+const MAX_SILENCE_PROMPTS = 3
+
+// Orchestrates one visit: speak -> listen -> engine step -> speak ... It owns
+// all the audio side effects; the dialogue itself lives in lib/engine.js.
+export function useSaathi({ ptt, privateMode, headphonesOk, online }) {
+  const [status, setStatus] = useState('idle') // idle | speaking | listening | hearing | waiting
+  const [running, setRunning] = useState(false)
+  const [say, setSay] = useState([P.greeting])
+  const [transcript, setTranscript] = useState('')
+  const [patient, setPatient] = useState(emptyPatient())
+  const [result, setResult] = useState(null)
+  const [picker, setPicker] = useState(false)
+  const [expect, setExpect] = useState('free')
+  const [lang, setLangState] = useState('hi')
+  const [notice, setNotice] = useState(null)
+  const [demoActive, setDemoActive] = useState(false)
+  const [voiceMissing, setVoiceMissing] = useState(false)
+
+  const sessionRef = useRef(newSession('hi'))
+  const adapterRef = useRef(null)
+  const [meter] = useState(() => new MicMeter())
+  const meterRef = useRef(meter)
+  const runRef = useRef(0)
+  const ctlRef = useRef(null)
+  const pendingTapRef = useRef(null)
+  const heldRef = useRef(false)
+  const skipRef = useRef(false)
+  const sleepRef = useRef(null)
+  const lastSayRef = useRef([P.greeting])
+  const brokenRef = useRef(false)
+  const mockRef = useRef(false)
+  const demoIdx = useRef(0)
+  const optsRef = useRef({})
+  useEffect(() => {
+    optsRef.current = { ptt, privateMode, headphonesOk, online }
+  })
+
+  useEffect(() => {
+    hasVoiceFor('hi').then((ok) => setVoiceMissing(!ok))
+    return () => {
+      runRef.current++
+      adapterRef.current?.abort()
+      cancelSpeech()
+      meter.stop()
+    }
+  }, [meter])
+
+  const syncSession = (s) => {
+    sessionRef.current = s
+    setLangState(s.lang)
+  }
+
+  // ---- speaking ---------------------------------------------------------------
+
+  const speak = async (phrases, runId, { remember = true } = {}) => {
+    if (remember) lastSayRef.current = phrases
+    const shown = []
+    for (const ph of phrases) {
+      if (runId !== runRef.current) return false
+      shown.push(ph)
+      setSay([...shown])
+      setStatus('speaking')
+      const o = optsRef.current
+      const text = pick(ph, sessionRef.current.lang)
+      if (o.privateMode && !o.headphonesOk) {
+        // Nothing is voiced aloud until the ASHA confirms headphones; she can still read the screen.
+        await new Promise((resolve) => {
+          sleepRef.current = resolve
+          setTimeout(resolve, Math.min(3500, 1200 + text.length * 45))
+        })
+      } else {
+        await speakText(text, { lang: sessionRef.current.lang })
+      }
+      if (skipRef.current) {
+        skipRef.current = false
+        break
+      }
+    }
+    return runId === runRef.current
+  }
+
+  const stopSpeaking = () => {
+    cancelSpeech()
+    sleepRef.current?.()
+  }
+
+  // ---- listening --------------------------------------------------------------
+
+  const listenOnce = (runId) =>
+    new Promise((resolve) => {
+      const { ptt: isPtt } = optsRef.current
+      const adapter = adapterRef.current
+      const meter = meterRef.current
+      const session = sessionRef.current
+      let finished = false
+      let heard = false
+      let restarts = 0
+      let silenceTimer = null
+
+      const finish = (r) => {
+        if (finished) return
+        finished = true
+        clearTimeout(silenceTimer)
+        ctlRef.current = null
+        adapter.abort()
+        setStatus((s) => (s === 'listening' || s === 'hearing' || s === 'waiting' ? 'idle' : s))
+        resolve(r)
+      }
+
+      if (pendingTapRef.current) {
+        const tap = pendingTapRef.current
+        pendingTapRef.current = null
+        return finish(tap)
+      }
+      if (runId !== runRef.current) return resolve({ cancelled: true })
+
+      ctlRef.current = { finish }
+
+      if (brokenRef.current) {
+        // No working microphone: wait for on-screen taps only.
+        setStatus('idle')
+        return
+      }
+
+      // After two failed attempts, try the other language model once.
+      const primary = session.lang === 'en' ? 'en-IN' : 'hi-IN'
+      const alternate = primary === 'hi-IN' ? 'en-IN' : 'hi-IN'
+      const locale = session.unclear >= 2 ? alternate : primary
+
+      const begin = () => {
+        if (finished) return
+        meter.reset()
+        setStatus('listening')
+        adapter.start({
+          lang: locale,
+          onSpeechStart: () => {
+            heard = true
+            clearTimeout(silenceTimer)
+            meter.markSpeech()
+            setStatus('hearing')
+          },
+          onInterim: (text) => {
+            setTranscript(text)
+            if (sessionRef.current.current.kind === 'capture') setPatient(previewPatient(sessionRef.current, text))
+          },
+          onResult: (r) => finish({ ...r, noisy: r.noisy ?? meter.noisy }),
+          onEnd: () => {
+            if (finished) return
+            if (isPtt || heard) return finish({ empty: true })
+            if (restarts++ < 40) setTimeout(begin, 150) // browser ended on its own before our silence timer
+          },
+          onError: (code) => finish({ error: code }),
+          onLevel: (v) => meter.set(v),
+        })
+      }
+
+      if (isPtt) {
+        setStatus('waiting')
+        ctlRef.current = { finish, pressStart: begin, pressEnd: () => adapter.stop() }
+        if (heldRef.current) begin()
+      } else {
+        begin()
+        silenceTimer = setTimeout(() => finish({ silence: true }), SILENCE_MS)
+      }
+    })
+
+  // ---- the conversation loop ---------------------------------------------------
+
+  const handleOut = (o) => {
+    syncSession(o.s)
+    setPatient(o.s.patient)
+    setExpect(o.expect)
+    setTranscript('')
+    if (o.finished) {
+      const c = saveCase(buildCase({ ...o.finished, source: mockRef.current ? 'demo' : o.finished.source }))
+      setResult(c)
+      return { ...o, say: [...o.say, optsRef.current.online ? P.savedOnline : P.savedOffline] }
+    }
+    return o
+  }
+
+  const converse = async (first, runId) => {
+    let o = handleOut(first)
+    let silences = 0
+    let remember = true
+    while (runId === runRef.current) {
+      if (!(await speak(o.say, runId, { remember }))) return
+      remember = true
+      if (o.finished || o.expect === 'none') return endRun(runId)
+      if (o.picker) {
+        adapterRef.current?.abort()
+        meterRef.current.stop()
+        setPicker(true)
+        setStatus('idle')
+        return
+      }
+
+      const u = await listenOnce(runId)
+      if (runId !== runRef.current || u.cancelled) return
+
+      if (u.replay) {
+        o = { ...o, say: lastSayRef.current }
+        remember = false
+        continue
+      }
+      if (u.silence) {
+        if (++silences > MAX_SILENCE_PROMPTS) {
+          setStatus('idle')
+          setSay([P.paused])
+          return endRun(runId)
+        }
+        o = { ...o, say: [P.silence] }
+        remember = false
+        continue
+      }
+      silences = 0
+
+      if (u.error) {
+        const offlineErr = u.error === 'network'
+        const denied = ['not-allowed', 'service-not-allowed', 'audio-capture'].includes(u.error)
+        if (offlineErr || denied) {
+          brokenRef.current = true
+          sessionRef.current = { ...sessionRef.current, noVoice: true }
+          const msg = offlineErr ? P.offline : P.micDenied
+          setNotice(offlineErr ? 'offline-stt' : 'mic-denied')
+          o = handleOut(sessionRef.current.current.kind === 'capture' ? pickerNow(sessionRef.current, msg) : { s: sessionRef.current, say: [msg], expect: o.expect })
+          continue
+        }
+        u.empty = true
+      }
+
+      setTranscript(u.text || '')
+      o = handleOut(step(sessionRef.current, u))
+    }
+  }
+
+  const endRun = (runId) => {
+    if (runId !== runRef.current) return
+    adapterRef.current?.abort()
+    meterRef.current.stop()
+    setRunning(false)
+    setStatus('idle')
+  }
+
+  const stopAll = () => {
+    runRef.current++
+    ctlRef.current?.finish({ cancelled: true })
+    ctlRef.current = null
+    adapterRef.current?.abort()
+    stopSpeaking()
+    meterRef.current.stop()
+    pendingTapRef.current = null
+    skipRef.current = false
+    setRunning(false)
+    setStatus('idle')
+  }
+
+  // ---- public actions -----------------------------------------------------------
+
+  // `reuse` keeps the current mode (and a scripted demo's remaining lines) when resuming after the picker.
+  const prepareRun = async (script, { reuse = false } = {}) => {
+    if (reuse && mockRef.current && adapterRef.current) return
+    const mock = reuse ? mockRef.current : Boolean(script) || !realSpeechSupported()
+    mockRef.current = mock
+    setDemoActive(mock)
+    if (!mock && !meterRef.current.stream) await meterRef.current.start()
+    adapterRef.current = createAdapter({ demo: mock, script })
+  }
+
+  const begin = async (script) => {
+    stopAll()
+    const runId = runRef.current
+    brokenRef.current = false
+    setNotice(null)
+    setResult(null)
+    setPicker(false)
+    setTranscript('')
+    setPatient(emptyPatient())
+    let useScript = script
+    if (!useScript && !realSpeechSupported()) {
+      useScript = SAMPLES[demoIdx.current++ % SAMPLES.length].script
+      setNotice('no-speech-api')
+    }
+    sessionRef.current = newSession(sessionRef.current.lang)
+    await prepareRun(useScript)
+    if (runId !== runRef.current) return
+    setRunning(true)
+    converse(start(sessionRef.current), runId)
+  }
+
+  const playSample = (sample) => begin(sample.script)
+  const playScript = (script) => begin(script)
+
+  const stop = () => {
+    stopAll()
+    setSay([P.paused])
+  }
+
+  const deliver = (utt) => {
+    if (ctlRef.current) ctlRef.current.finish(utt)
+    else if (running) {
+      pendingTapRef.current = utt
+      stopSpeaking()
+    }
+  }
+
+  const tapAnswer = (yes) => {
+    const text = sessionRef.current.lang === 'en' ? (yes ? 'yes' : 'no') : yes ? 'haan' : 'nahi'
+    deliver({ text, alternatives: [{ text, confidence: 1 }], confidence: 1, noisy: false })
+  }
+
+  const pressStart = () => {
+    if (!running) return begin()
+    heldRef.current = true
+    if (status === 'speaking') {
+      skipRef.current = true
+      stopSpeaking()
+    }
+    ctlRef.current?.pressStart?.()
+  }
+
+  const pressEnd = () => {
+    heldRef.current = false
+    ctlRef.current?.pressEnd?.()
+  }
+
+  const replay = async () => {
+    if (running && ctlRef.current) return ctlRef.current.finish({ replay: true })
+    if (status === 'speaking') return
+    const id = runRef.current
+    await speak(lastSayRef.current, id, { remember: false })
+    if (id === runRef.current) setStatus('idle')
+  }
+
+  const openPicker = () => {
+    stopAll()
+    setNotice(null)
+    setPicker(true)
+  }
+
+  const closePicker = async () => {
+    setPicker(false)
+    if (brokenRef.current) return
+    const runId = runRef.current
+    await prepareRun(null, { reuse: true })
+    setRunning(true)
+    converse(backToCapture(sessionRef.current), runId)
+  }
+
+  const submitPicker = async (sel) => {
+    setPicker(false)
+    const runId = ++runRef.current
+    await prepareRun(null, { reuse: true })
+    setRunning(true)
+    setResult(null)
+    converse(fromPicker({ ...sessionRef.current, noVoice: brokenRef.current }, sel), runId)
+  }
+
+  const newPatient = () => {
+    stopAll()
+    brokenRef.current = false
+    sessionRef.current = newSession(sessionRef.current.lang)
+    setResult(null)
+    setPatient(emptyPatient())
+    setTranscript('')
+    setNotice(null)
+    setPicker(false)
+    setSay([P.greeting])
+    lastSayRef.current = [P.greeting]
+  }
+
+  const setLang = (l) => {
+    sessionRef.current = { ...sessionRef.current, lang: l }
+    setLangState(l)
+  }
+
+  return {
+    status,
+    running,
+    recording: status === 'listening' || status === 'hearing',
+    say,
+    transcript,
+    patient,
+    result,
+    picker,
+    expect,
+    lang,
+    notice,
+    demoActive,
+    voiceMissing,
+    meter,
+    begin: () => begin(),
+    stop,
+    playSample,
+    playScript,
+    pressStart,
+    pressEnd,
+    replay,
+    tapAnswer,
+    openPicker,
+    closePicker,
+    submitPicker,
+    newPatient,
+    setLang,
+  }
+}

@@ -1,0 +1,123 @@
+import DemoPanel from '../components/DemoPanel.jsx'
+import PatientCard from '../components/PatientCard.jsx'
+import ResultCard from '../components/ResultCard.jsx'
+import SymptomPicker from '../components/SymptomPicker.jsx'
+import { LevelMeter, MicButton, RecordingBadge, ReplyBox } from '../components/Voice.jsx'
+import { useSaathi } from '../hooks/useSaathi.js'
+import { P, pick } from '../lib/phrases.js'
+
+const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' })
+
+const NOTICES = {
+  'offline-stt': ['इंटरनेट नहीं है, इसलिए आवाज़ पहचान बंद है। आइकन से चुनिए।', 'No internet, so speech recognition is off. Use the icons — rules and saved cases still work offline.'],
+  'mic-denied': ['माइक की अनुमति नहीं मिली। आइकन से चुनिए या डेमो चलाइए।', 'Microphone not allowed. Use the icons or play the demo.'],
+  'no-speech-api': ['इस ब्राउज़र में आवाज़ पहचान नहीं है — डेमो चल रहा है। Chrome (Android) में खोलिए।', 'This browser has no speech recognition, so a demo is playing. Open in Chrome on Android.'],
+}
+
+export default function Visit({ settings, setSettings, headphones, online, cases, goDashboard }) {
+  const saathi = useSaathi({ ptt: settings.ptt, privateMode: settings.privateMode, headphonesOk: headphones.ok, online })
+  const { lang, status, running } = saathi
+  const t = (hi, en) => (lang === 'en' ? en : hi)
+
+  const pickerReason = saathi.notice === 'offline-stt' ? pick(P.offline, lang) : null
+
+  const resultCase = saathi.result && (cases.find((c) => c.id === saathi.result.id) || saathi.result)
+  const showYesNo = running && saathi.expect === 'yesno' && !saathi.picker
+  const live = running && saathi.patient && (saathi.patient.name || saathi.patient.symptoms.length > 0 || saathi.patient.age != null)
+  const privateBlocked = settings.privateMode && !headphones.ok
+
+  return (
+    <main className="page">
+      {saathi.notice && (
+        <div className="banner warn">
+          {NOTICES[saathi.notice][lang === 'en' ? 1 : 0]}
+        </div>
+      )}
+      {saathi.voiceMissing && (
+        <div className="banner info">
+          हिंदी आवाज़ इस फ़ोन में नहीं मिली — जवाब स्क्रीन पर पढ़िए। <small>No Hindi voice installed; read the text on screen.</small>
+        </div>
+      )}
+      {privateBlocked && (
+        <div className="banner private">
+          🎧 {t('प्राइवेट मोड: हेडफ़ोन लगाइए। तब तक जवाब सिर्फ़ स्क्रीन पर दिखेंगे।', 'Private mode: connect headphones. Until then replies show on screen only.')}
+          <button onClick={headphones.confirm}>{t('हेडफ़ोन लगा लिए ✓', 'Headphones connected ✓')}</button>
+        </div>
+      )}
+
+      {resultCase && (
+        <ResultCard c={resultCase} lang={lang} online={online} onReplay={saathi.replay} onNew={saathi.newPatient} onDashboard={goDashboard} />
+      )}
+
+      <ReplyBox say={saathi.say} lang={lang} onReplay={saathi.replay} canReplay={status !== 'speaking'} />
+
+      {!resultCase && (
+        <>
+          <MicButton
+            status={status}
+            running={running}
+            ptt={settings.ptt}
+            lang={lang}
+            onToggle={() => (running ? saathi.stop() : saathi.begin())}
+            onPressStart={saathi.pressStart}
+            onPressEnd={saathi.pressEnd}
+          />
+          <LevelMeter meter={saathi.meter} active={saathi.recording} />
+          <RecordingBadge on={saathi.recording} />
+          <div className={`transcript ${saathi.transcript ? 'has' : ''}`} aria-live="polite">
+            {saathi.transcript ? <>“{saathi.transcript}”</> : <span>{running ? '…' : t('आपकी बात यहाँ दिखेगी', 'What you say will appear here')}</span>}
+          </div>
+          {showYesNo && (
+            <div className="yesno">
+              <button className="yes" onClick={() => saathi.tapAnswer(true)}>{t('हाँ', 'Yes')}</button>
+              <button className="no" onClick={() => saathi.tapAnswer(false)}>{t('नहीं', 'No')}</button>
+            </div>
+          )}
+        </>
+      )}
+
+      <PatientCard patient={saathi.patient} lang={lang} privateMode={settings.privateMode} live={Boolean(live)} />
+
+      <section className="card controls">
+        <div className="control">
+          <span>बटन <small>Button</small></span>
+          <div className="seg">
+            <button className={!settings.ptt ? 'sel' : ''} onClick={() => setSettings({ ptt: false })}>Tap</button>
+            <button className={settings.ptt ? 'sel' : ''} onClick={() => setSettings({ ptt: true })}>Hold to talk</button>
+          </div>
+        </div>
+        <div className="control">
+          <span>भाषा <small>Reply language</small></span>
+          <div className="seg">
+            <button className={lang === 'hi' ? 'sel' : ''} onClick={() => saathi.setLang('hi')}>हिंदी</button>
+            <button className={lang === 'en' ? 'sel' : ''} onClick={() => saathi.setLang('en')}>English</button>
+          </div>
+        </div>
+        <div className="control">
+          <span>🎧 प्राइवेट मोड <small>Headphones only</small></span>
+          <button className={`switch ${settings.privateMode ? 'on' : ''}`} role="switch" aria-checked={settings.privateMode} onClick={() => setSettings({ privateMode: !settings.privateMode })}>
+            <span />
+          </button>
+        </div>
+        <button className="picker-open" onClick={saathi.openPicker}>
+          🖐️ {t('आइकन छूकर चुनिए', 'Tap icons instead of speaking')}
+        </button>
+        <p className="muted tiny">
+          🔒 {t('आवाज़ कभी सेव नहीं होती। सिर्फ़ विज़िट का टेक्स्ट इस फ़ोन में रखा जाता है।', 'Audio is never stored. Only the text of the visit is kept on this phone.')}
+        </p>
+      </section>
+
+      <DemoPanel lang={lang} onPlay={(s) => { toTop(); saathi.playSample(s) }} onNoise={(sc) => { toTop(); saathi.playScript(sc) }} />
+
+      {saathi.picker && (
+        <SymptomPicker
+          lang={lang}
+          reason={pickerReason}
+          canVoice={saathi.notice !== 'offline-stt' && saathi.notice !== 'mic-denied'}
+          onCancel={saathi.closePicker}
+          onSubmit={saathi.submitPicker}
+        />
+      )}
+    </main>
+  )
+}
