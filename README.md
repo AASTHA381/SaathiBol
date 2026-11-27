@@ -45,6 +45,12 @@ npm run build      # production build (registers an offline service worker)
 
 Privacy: a recording indicator is shown whenever the mic is open, audio is only level-metered and never recorded, and only the text of the visit is stored (in `localStorage`).
 
+## ANM extras
+
+- **Outbreak radar** (dashboard): flags 3+ similar cases (diarrhoea/vomiting, fever, cough/breathing) from one village within 72 hours as an *ALERT*, and 2 as *Watch*. The village is picked up from speech ("Rampur gaon", "रामपुर गांव"), asked as a last follow-up if unknown, or tapped in the icon picker. Cases without a village are counted but not placed. Village names are matched as spoken, so "Rampur" and "रामपुर" are different villages. Demo cases are re-created fresh with *Add demo cases*, which keeps them inside the 72-hour window.
+- **Returning-patient lookup** (visit screen): as soon as a spoken name matches a saved visit (same village when both are known), a card shows the last triage level, age, village, symptoms and pregnancy status. It is a reminder only; today's condition is still asked.
+- **Ask a health question** (visit screen): optional cloud Q&A by voice or one tap. It needs `VITE_QA_API_URL` (see `.env.example`); without it the panel shows "key not set" and nothing else is affected. Only question text is sent, never audio.
+
 ## Triage rules (demo)
 
 | Rule | Result |
@@ -63,6 +69,7 @@ src/lib/engine.js      pure dialogue state machine: step(session, utterance) -> 
 src/lib/extract.js     Hindi / Hinglish / Devanagari parsing: name, age, symptoms, duration, pregnancy
 src/lib/triage.js      the rule table
 src/lib/phrases.js     every spoken sentence in Hindi (Devanagari + Roman) and English, all under 15 words
+src/lib/radar.js       outbreak clustering;  src/lib/patients.js returning-patient lookup;  src/lib/cloudQa.js optional cloud Q&A
 src/lib/storage.js     localStorage cases and offline queue;  src/lib/sync.js is the (stub) upload
 src/speech/            swappable speech-to-text adapters, TTS, mic level meter
 src/hooks/useSaathi.js speak -> listen -> step loop, silence timer, hold-to-talk, retries

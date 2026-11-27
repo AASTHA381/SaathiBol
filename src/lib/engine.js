@@ -7,6 +7,7 @@ import {
   parseDurationAnswer,
   parseNameAnswer,
   parseTempAnswer,
+  parseVillageAnswer,
 } from './extract.js'
 import { P, QUESTIONS, YES_NO_KEYS, confirmPhrase, verifyPhrase } from './phrases.js'
 import { detectLangSwitch, normalize, parseYesNo } from './text.js'
@@ -27,6 +28,7 @@ export function emptyPatient() {
     age: null,
     ageMonths: null,
     ageLabel: null,
+    village: null,
     sex: null,
     symptoms: [],
     denied: [],
@@ -149,6 +151,7 @@ function merge(s, ex, u, { override = false } = {}) {
     p.name = ex.name
     if (ex.nameAmbiguous || lowConf) flag('name')
   }
+  if (ex.village && (override || !p.village)) p.village = ex.village
   if (ex.age != null && (override || p.age == null)) {
     p.age = ex.age
     p.ageMonths = ex.ageMonths
@@ -259,6 +262,7 @@ export function nextQuestion(s) {
     ['duration', p.symptoms.length > 0 && p.durationDays == null],
     ['temp', has('fever') && !p.tempLevel],
     ['name', !p.name],
+    ['village', !p.village],
   ]
   // Once the case is already urgent, only danger signs and the fever level are still worth asking.
   const allowed = urgent ? ['bleeding', 'breathing', 'temp'] : null
@@ -326,6 +330,9 @@ function onAnswer(s, u) {
   } else if (key === 'temp') {
     const t = parseTempAnswer(u.text)
     if (t) { ok = true; Object.assign(p, t) }
+  } else if (key === 'village') {
+    const v = parseVillageAnswer(u.text)
+    if (v) { ok = true; p.village = v }
   } else if (key === 'name') {
     const n = parseNameAnswer(u.text)
     if (n) { ok = true; p.name = n }
@@ -358,6 +365,7 @@ export function fromPicker(s, sel) {
     ...emptyPatient(),
     symptoms: sel.symptoms,
     durationDays: sel.durationDays ?? null,
+    village: sel.village ?? null,
     pregnant: sel.pregnant ? true : null,
     sex: sel.pregnant ? 'F' : null,
     age: sel.ageBand.age,

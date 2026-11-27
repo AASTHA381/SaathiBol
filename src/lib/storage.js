@@ -1,9 +1,9 @@
 import { LEVEL_ORDER } from './triage.js'
-import { SAMPLES, simulate } from './demo.js'
+import { SAMPLES, SEED_EXTRA, simulate } from './demo.js'
 
 // Only the *text* of a visit is stored (never audio).
 const KEY = 'saathibol.cases.v1'
-const SEEDED_KEY = 'saathibol.seeded.v1'
+const SEEDED_KEY = 'saathibol.seeded.v2'
 const EVENT = 'saathibol:cases'
 
 function read() {
@@ -63,20 +63,23 @@ export function clearCases() {
   write([])
 }
 
+// Sample cases are replaced (not duplicated) every time they are re-seeded, so
+// their timestamps stay recent and the 72-hour outbreak radar has data to show.
 export function seedDemoCases({ force = false } = {}) {
   if (!force && localStorage.getItem(SEEDED_KEY)) return
   localStorage.setItem(SEEDED_KEY, '1')
   const now = Date.now()
-  const seeds = SAMPLES.map((sample, i) => {
-    const finished = simulate(sample.script)
-    return {
-      ...buildCase({ ...finished, source: 'demo' }),
-      createdAt: new Date(now - (i + 1) * 17 * 60 * 1000).toISOString(),
-      synced: true,
-      demo: true,
-    }
-  })
-  write([...read(), ...seeds])
+  const specs = [
+    ...SAMPLES.map((sample, i) => ({ script: sample.script, at: now - (i + 1) * 17 * 60 * 1000 })),
+    ...SEED_EXTRA.map((x) => ({ script: x.script, at: now - x.hoursAgo * 3600 * 1000 })),
+  ]
+  const seeds = specs
+    .map(({ script, at }) => {
+      const finished = simulate(script)
+      return finished && { ...buildCase({ ...finished, source: 'demo' }), createdAt: new Date(at).toISOString(), synced: true, demo: true }
+    })
+    .filter(Boolean)
+  write([...read().filter((c) => !c.demo), ...seeds])
 }
 
 export function sortByUrgency(cases) {

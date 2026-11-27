@@ -4,6 +4,7 @@ import { SYMPTOMS } from '../lib/symptoms.js'
 import { clearCases, seedDemoCases, sortByUrgency } from '../lib/storage.js'
 import { durationPhrase } from '../lib/phrases.js'
 import { maskName } from '../components/PatientCard.jsx'
+import RadarCard from '../components/RadarCard.jsx'
 
 function ago(iso) {
   const m = Math.round((Date.now() - new Date(iso)) / 60000)
@@ -24,7 +25,7 @@ function CaseCard({ c, privateMode }) {
       <button className="case-head" onClick={() => setOpen(!open)} aria-expanded={open}>
         <span className={`badge ${c.level}`}>{LEVEL[c.level].label.en}</span>
         <span className="case-name">{p.name ? (privateMode ? maskName(p.name) : p.name) : 'Unnamed patient'}</span>
-        <span className="case-age">{age ? age.en : ''}{p.pregnant ? ' · 🤰' : ''}</span>
+        <span className="case-age">{age ? age.en : ''}{p.pregnant ? ' · 🤰' : ''}{p.village ? ` · 📍 ${p.village}` : ''}</span>
         <span className="case-time">{ago(c.createdAt)}</span>
       </button>
       <div className="case-sym">
@@ -68,6 +69,7 @@ export default function Dashboard({ cases, online, sync, privateMode }) {
           </div>
         ))}
       </div>
+      <RadarCard cases={cases} />
       <div className="dash-actions">
         <button onClick={sync.syncNow} disabled={!online || sync.pending === 0 || sync.syncing}>
           {sync.syncing ? 'Syncing…' : `Sync now${sync.pending ? ` (${sync.pending})` : ''}`}

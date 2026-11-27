@@ -33,6 +33,9 @@ export default function PatientCard({ patient: p, lang, privateMode, live }) {
       <Row label="नाम" sub="Name" filled={Boolean(p.name)}>
         {p.name && (privateMode ? maskName(p.name) : p.name)}
       </Row>
+      <Row label="गाँव" sub="Village" filled={Boolean(p.village)}>
+        {p.village}
+      </Row>
       <Row label="उम्र" sub="Age" filled={Boolean(age)}>
         {age && pick(age, lang)}
       </Row>

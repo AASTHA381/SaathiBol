@@ -36,6 +36,7 @@ const NAME_STOP = new Set([
   'marez', 'patient', 'pregnant', 'mahila', 'aurat', 'ladki', 'ladka', 'admi', 'purush', 'bachcha', 'bachchi', 'baby', 'bimar', 'bimari',
   'takleef', 'taklif', 'pareshani', 'problem', 'dard', 'kal', 'aj', 'parson', 'subah', 'kai', 'kuch', 'bahut', 'tez', 'halka', 'nahi', 'nhi',
   'pet', 'pait', 'sar', 'sir', 'badan', 'sans', 'dam', 'body', 'head', 'stomach', 'belly', 'jod', 'khun', 'rakt', 'garbh', 'bimar',
+  'gaon', 'gav', 'gao', 'gram', 'village', 'गांव', 'ग्राम',
   'में', 'मैं', 'है', 'हैं', 'था', 'थी', 'हूं', 'हूँ', 'ये', 'यह', 'या', 'और', 'उम्र', 'साल', 'वर्ष', 'दिन', 'हफ्ते', 'महीने', 'नाम', 'मरीज',
   'महिला', 'औरत', 'लडकी', 'लडका', 'आदमी', 'पुरुष', 'बच्चा', 'बच्ची', 'बीमार', 'तकलीफ', 'दर्द', 'कल', 'आज', 'परसों', 'सुबह', 'कई', 'कुछ',
   'बहुत', 'तेज', 'हल्का', 'नहीं', 'पेट', 'सिर', 'सर', 'बदन', 'सांस', 'दम', 'खून', 'गर्भवती',
@@ -59,6 +60,7 @@ function emptyExtraction() {
   return {
     name: null,
     nameAmbiguous: false,
+    village: null,
     age: null,
     ageMonths: null,
     ageAmbiguous: false,
@@ -165,6 +167,24 @@ export function extractDuration(t, { pregnant = false } = {}) {
   return null
 }
 
+
+const VILLAGE_KW = '(?:gaon|gav|gao|gram|village|गांव|ग्राम)'
+const VILLAGE_SKIP = new Set([
+  'se', 'mein', 'me', 'ki', 'ka', 'ke', 'hai', 'he', 'h', 'ko', 'ne', 'mera', 'meri', 'is', 'us', 'ye', 'yeh', 'wo', 'woh', 'ek', 'the', 'of', 'in', 'from', 'name', 'naam', 'nam',
+  'से', 'में', 'की', 'का', 'के', 'है', 'को', 'ने', 'मेरा', 'मेरी', 'इस', 'उस', 'ये', 'यह', 'एक', 'नाम',
+])
+
+// "gaon Rampur", "Rampur gaon se", "village Rampur"
+export function extractVillage(input) {
+  const lt = lightNormalize(input)
+  const ok = (w) => w && !VILLAGE_SKIP.has(w) && !isNumberWord(collapseWord(w)) && !/\d/.test(w)
+  const after = lt.match(rx(`(?<!${L})${VILLAGE_KW}(?!${L})\\s+(?:ka\\s+naam\\s+|का\\s+नाम\\s+)?([\\p{L}\\p{M}]+)`))
+  if (after && ok(after[1])) return titleCase(after[1])
+  const before = lt.match(rx(`([\\p{L}\\p{M}]+)\\s+${VILLAGE_KW}(?!${L})`))
+  if (before && ok(before[1])) return titleCase(before[1])
+  return null
+}
+
 export function extract(input) {
   const out = emptyExtraction()
   const t = normalize(input)
@@ -235,10 +255,17 @@ export function extract(input) {
     }
   }
 
+  out.village = extractVillage(input)
+
   // Sex and name
   if (FEMALE_RE.test(t)) out.sex = 'F'
   else if (MALE_RE.test(t)) out.sex = 'M'
   const nm = extractName(input)
+  if (nm.name && out.village) {
+    // "Sunita Devi Rampur gaon": the village word directly before the keyword is not part of the name.
+    const words = nm.name.split(' ')
+    if (words.length > 1 && words[words.length - 1].toLowerCase() === out.village.toLowerCase()) nm.name = words.slice(0, -1).join(' ')
+  }
   if (nm.name) {
     out.name = nm.name
     out.nameAmbiguous = nm.ambiguous
@@ -250,14 +277,14 @@ export function extract(input) {
 
 export function hasAnyField(ex) {
   return Boolean(
-    ex.name || ex.age != null || ex.symptoms.length || ex.denied.length || ex.durationDays != null || ex.pregnant != null,
+    ex.name || ex.village || ex.age != null || ex.symptoms.length || ex.denied.length || ex.durationDays != null || ex.pregnant != null,
   )
 }
 
 // Rough score used to pick the best of several speech-recognition alternatives.
 export function extractionScore(ex) {
   return (
-    (ex.name ? 1 : 0) + (ex.age != null ? 1 : 0) + ex.symptoms.length + (ex.durationDays != null ? 1 : 0) + (ex.pregnant != null ? 1 : 0)
+    (ex.name ? 1 : 0) + (ex.village ? 1 : 0) + (ex.age != null ? 1 : 0) + ex.symptoms.length + (ex.durationDays != null ? 1 : 0) + (ex.pregnant != null ? 1 : 0)
   )
 }
 
@@ -304,4 +331,14 @@ export function parseNameAnswer(input) {
   const t = lightNormalize(input).replace(/,/g, ' ').trim()
   const toks = t.split(/\s+/).filter((w) => w && !NAME_STOP.has(collapseWord(w)) && !NAME_FILLER.has(collapseWord(w)))
   return toks.length && toks.length <= 4 ? titleCase(toks.join(' ')) : null
+}
+
+export function parseVillageAnswer(input) {
+  const v = extractVillage(input)
+  if (v) return v
+  const toks = lightNormalize(input)
+    .replace(/,/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w && !VILLAGE_SKIP.has(w) && !NAME_STOP.has(collapseWord(w)) && !/\d/.test(w))
+  return toks.length && toks.length <= 2 ? titleCase(toks.join(' ')) : null
 }

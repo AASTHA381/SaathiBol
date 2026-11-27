@@ -95,6 +95,7 @@ export const QUESTIONS = {
   bleeding: mk('खून आ रहा है?', 'Khoon aa raha hai?', 'Is there bleeding?'),
   fever: mk('बुखार है?', 'Bukhaar hai?', 'Is there fever?'),
   breathing: mk('साँस लेने में तकलीफ़ है?', 'Saans lene mein takleef hai?', 'Is there trouble breathing?'),
+  village: mk('कौन से गाँव से हैं?', 'Kaun se gaon se hain?', 'Which village?'),
   duration: mk('कितने दिन से है?', 'Kitne din se hai?', 'Since how many days?'),
   temp: mk('बुखार कितना है?', 'Bukhaar kitna hai?', 'How high is the fever?'),
 }

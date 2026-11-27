@@ -195,3 +195,31 @@ h2, h3 { margin: 0; }
 .empty { text-align: center; color: var(--muted); padding: 30px 0; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Outbreak radar */
+.radar { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+.radar.hot { border: 2px solid var(--red); background: var(--red-bg); }
+.radar h2 { font-size: 1.1rem; margin-bottom: 8px; }
+.radar-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.radar-item { display: flex; gap: 12px; align-items: center; background: #fff; border-radius: 12px; padding: 10px 12px; border-left: 6px solid var(--amber); }
+.radar-item.alert { border-left-color: var(--red); }
+.radar-count { font-size: 1.8rem; font-weight: 800; min-width: 2ch; text-align: center; }
+.radar-item.alert .radar-count { color: var(--red); }
+.radar-title { font-weight: 700; }
+.radar-sub { font-size: 0.85rem; color: var(--muted); }
+
+/* Returning patient */
+.returning { border-radius: var(--radius); padding: 12px 14px; background: #f4f3ff; border: 1px solid #d9d6fe; display: flex; flex-direction: column; gap: 8px; }
+.returning-title { font-weight: 700; font-size: 1.05rem; }
+.returning-body { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; font-size: 0.95rem; }
+
+/* Cloud Q&A */
+.ask summary { cursor: pointer; font-weight: 700; font-size: 1.05rem; }
+.ask { display: flex; flex-direction: column; gap: 10px; }
+.ask[open] summary { margin-bottom: 4px; }
+.ask-mic { padding: 14px; border-radius: 14px; border: 2px solid var(--brand); background: #f0f7f6; font-weight: 700; font-size: 1.05rem; color: var(--brand-dark); }
+.ask-mic.live { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+.ask-suggest { display: flex; flex-direction: column; gap: 8px; }
+.ask-suggest .pill { text-align: left; font-size: 1rem; }
+.ask-answer { background: #f0f7f6; border-radius: 12px; padding: 12px 14px; font-size: 1.1rem; line-height: 1.5; white-space: pre-wrap; }
+.ask-key { margin-top: 6px; }

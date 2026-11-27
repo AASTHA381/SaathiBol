@@ -16,11 +16,12 @@ const DAYS = [
 ]
 
 // Tap-only fallback when the voice route fails (noise, no internet, no mic).
-export default function SymptomPicker({ lang, reason, onSubmit, onCancel, canVoice }) {
+export default function SymptomPicker({ lang, villages = [], reason, onSubmit, onCancel, canVoice }) {
   const [symptoms, setSymptoms] = useState([])
   const [days, setDays] = useState(null)
   const [band, setBand] = useState(null)
   const [pregnant, setPregnant] = useState(false)
+  const [village, setVillage] = useState(null)
   const t = (hi, en) => (lang === 'en' ? en : hi)
   const toggle = (id) => setSymptoms((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))
   const ready = symptoms.length > 0 && band
@@ -71,9 +72,22 @@ export default function SymptomPicker({ lang, reason, onSubmit, onCancel, canVoi
           </>
         )}
 
+        {villages.length > 0 && (
+          <>
+            <h3>{t('5. गाँव (ज़रूरी नहीं)', '5. Village (optional)')}</h3>
+            <div className="pill-row">
+              {villages.map((v) => (
+                <button key={v} className={`pill ${village === v ? 'sel' : ''}`} onClick={() => setVillage(village === v ? null : v)}>
+                  📍 {v}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
         <div className="picker-actions">
           {canVoice && <button onClick={onCancel}>{t('← बोलकर बताऊँ', '← Use voice')}</button>}
-          <button className="primary" disabled={!ready} onClick={() => onSubmit({ symptoms, durationDays: days, ageBand: band, pregnant: showPregnant && pregnant })}>
+          <button className="primary" disabled={!ready} onClick={() => onSubmit({ symptoms, durationDays: days, ageBand: band, pregnant: showPregnant && pregnant, village })}>
             {t('आगे बढ़ें ✓', 'Continue ✓')}
           </button>
         </div>

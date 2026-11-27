@@ -1,9 +1,12 @@
+import AskPanel from '../components/AskPanel.jsx'
 import DemoPanel from '../components/DemoPanel.jsx'
 import PatientCard from '../components/PatientCard.jsx'
 import ResultCard from '../components/ResultCard.jsx'
+import ReturningCard from '../components/ReturningCard.jsx'
 import SymptomPicker from '../components/SymptomPicker.jsx'
 import { LevelMeter, MicButton, RecordingBadge, ReplyBox } from '../components/Voice.jsx'
 import { useSaathi } from '../hooks/useSaathi.js'
+import { findPriorVisits } from '../lib/patients.js'
 import { P, pick } from '../lib/phrases.js'
 
 const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -19,6 +22,8 @@ export default function Visit({ settings, setSettings, headphones, online, cases
   const { lang, status, running } = saathi
   const t = (hi, en) => (lang === 'en' ? en : hi)
 
+  const prior = findPriorVisits(cases, saathi.patient, { excludeId: saathi.result?.id })
+  const villages = [...new Set(cases.map((c) => c.patient.village).filter(Boolean))].slice(0, 6)
   const pickerReason = saathi.notice === 'offline-stt' ? pick(P.offline, lang) : null
 
   const resultCase = saathi.result && (cases.find((c) => c.id === saathi.result.id) || saathi.result)
@@ -76,6 +81,8 @@ export default function Visit({ settings, setSettings, headphones, online, cases
         </>
       )}
 
+      {prior.length > 0 && !resultCase && <ReturningCard visits={prior} lang={lang} />}
+
       <PatientCard patient={saathi.patient} lang={lang} privateMode={settings.privateMode} live={Boolean(live)} />
 
       <section className="card controls">
@@ -107,11 +114,14 @@ export default function Visit({ settings, setSettings, headphones, online, cases
         </p>
       </section>
 
+      <AskPanel lang={lang} busy={running} />
+
       <DemoPanel lang={lang} onPlay={(s) => { toTop(); saathi.playSample(s) }} onNoise={(sc) => { toTop(); saathi.playScript(sc) }} />
 
       {saathi.picker && (
         <SymptomPicker
           lang={lang}
+          villages={villages}
           reason={pickerReason}
           canVoice={saathi.notice !== 'offline-stt' && saathi.notice !== 'mic-denied'}
           onCancel={saathi.closePicker}
