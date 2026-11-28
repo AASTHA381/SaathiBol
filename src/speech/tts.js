@@ -1,3 +1,4 @@
+import { P } from '../lib/phrases.js'
 import { hasClip, loadClipManifest, playClip, primeAudio, stopClip } from './clips.js'
 
 const synth = typeof window !== 'undefined' ? window.speechSynthesis : null
@@ -172,6 +173,19 @@ export async function speakText(phrase, { lang = 'hi', rate = 0.9 } = {}) {
     const altText = lang === 'hi' && !matches(altVoice, 'hi') ? phrase.rom || phrase.en : text
     const altOk = await speakUtterance(altText, { locale: altVoice.lang || locale, voice: altVoice, rate })
     if (altOk || gen !== speechGen) return
+  }
+
+  // Browser speechSynthesis stalled on a dynamic read-back (e.g. a patient's name).
+  // Fall back to a pre-recorded confirmation clip so the ASHA still hears a voice prompt.
+  if (gen === speechGen && /(?:सही है\?|correct\?)\s*$/i.test(clipText)) {
+    const fallbackText = lang === 'en' ? P.checkScreen.en : P.checkScreen.hi
+    if (hasClip(lang, fallbackText)) {
+      const r = await playClip(lang, fallbackText)
+      if (r === 'ok') {
+        setStatus({ blocked: false })
+        return
+      }
+    }
   }
 
   if (gen === speechGen) setStatus({ blocked: true })

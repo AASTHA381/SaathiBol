@@ -119,6 +119,7 @@ export const P = {
   savedOffline: mk('केस सेव हो गया। इंटरनेट आने पर भेजेंगे।', 'Case save ho gaya. Internet aane par bhejenge.', 'Case saved. It will be sent when you are online.'),
   paused: mk('माइक दबाइए और बोलिए।', 'Mic dabaiye aur boliye.', 'Press the mic and speak.'),
   headphones: mk('प्राइवेट मोड: हेडफ़ोन लगाइए।', 'Private mode: headphone lagaiye.', 'Private mode: please connect headphones.'),
+  checkScreen: mk('स्क्रीन पर देखिए। सही है?', 'Screen par dekhiye. Sahi hai?', 'Please check the screen. Is that correct?'),
 }
 
 export const DISCLAIMER = mk('डेमो है, चिकित्सा सलाह नहीं।', 'Demo hai, medical salah nahi.', 'Demo only, not medical advice')
