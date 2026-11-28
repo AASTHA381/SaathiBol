@@ -21,13 +21,14 @@ const resolvePhotoSrc = (dataUrl = '') => {
   return dataUrl
 }
 
-function PhotoItem({ c, privateMode }) {
+function PhotoItem({ c, privateMode, onPreview }) {
   const [note, setNote] = useState(c.photo.note || '')
   const [aiBusy, setAiBusy] = useState(false)
   const [aiReport, setAiReport] = useState('')
   const age = agePhrase(c.patient)
   const status = c.photo.status || 'pending'
   const imgSrc = resolvePhotoSrc(c.photo.dataUrl)
+  const caption = `${c.patient.name ? (privateMode ? maskName(c.patient.name) : c.patient.name) : 'Patient'} · ${c.photo.label || 'Symptom photo'}`
 
   const setStatus = (next) => updateCasePhotoReview(c.id, { status: next, note })
 
@@ -63,7 +64,10 @@ function PhotoItem({ c, privateMode }) {
 
   return (
     <li className={`pq-item ${status}`}>
-      <img className="pq-img" src={imgSrc} alt={c.photo.label || 'Patient photo'} />
+      <button type="button" className="img-zoom-btn" onClick={() => onPreview?.({ src: imgSrc, caption })} aria-label="View full-size photo">
+        <img className="pq-img" src={imgSrc} alt={c.photo.label || 'Patient photo'} />
+        <span className="zoom-hint">🔍 Tap to enlarge</span>
+      </button>
       <div className="pq-body">
         <div className="pq-top">
           <span className={`badge ${c.level}`}>{LEVEL[c.level].label.en}</span>
@@ -100,7 +104,7 @@ function PhotoItem({ c, privateMode }) {
   )
 }
 
-export default function PhotoQueue({ cases, privateMode }) {
+export default function PhotoQueue({ cases, privateMode, onPreview }) {
   const items = cases
     .filter((c) => c.photo && !c.patient.private)
     .sort((a, b) => ((a.photo.status === 'pending') === (b.photo.status === 'pending') ? 0 : a.photo.status === 'pending' ? -1 : 1))
@@ -116,7 +120,7 @@ export default function PhotoQueue({ cases, privateMode }) {
       ) : (
         <ul className="pq-list">
           {items.map((c) => (
-            <PhotoItem key={c.id} c={c} privateMode={privateMode} />
+            <PhotoItem key={c.id} c={c} privateMode={privateMode} onPreview={onPreview} />
           ))}
         </ul>
       )}

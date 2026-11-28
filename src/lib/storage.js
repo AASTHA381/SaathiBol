@@ -1,7 +1,7 @@
 import { LEVEL_ORDER } from './triage.js'
 import { SAMPLES, SEED_EXTRA, simulate } from './demo.js'
 import { DEMO_AVATARS, DEMO_PHOTOS } from './demoPhotos.js'
-import { pushPhotoReview, pushVaccines } from './sync.js'
+import { pushCases, pushPhotoReview, pushVaccines } from './sync.js'
 import { patientVaccineKey } from './vaccines.js'
 
 // Only the *text* of a visit is stored (never audio).
@@ -86,6 +86,22 @@ export function updateCasePhotoReview(caseId, { status, note }) {
     ),
   )
   if (typeof navigator !== 'undefined' && navigator.onLine) pushPhotoReview(caseId, { status, note })
+}
+
+// Saves a patient portrait photo onto a registered visit (never on confidential visits)
+// and syncs it to the PHC / ANM portal when online.
+export function updateCaseAvatar(caseId, dataUrl) {
+  let updatedCase = null
+  write(
+    read().map((c) => {
+      if (c.id !== caseId || c.patient?.private) return c
+      updatedCase = { ...c, patient: { ...c.patient, avatar: dataUrl } }
+      return updatedCase
+    }),
+  )
+  if (updatedCase && typeof navigator !== 'undefined' && navigator.onLine) {
+    pushCases([updatedCase]).catch(() => {})
+  }
 }
 
 // Merges synced cases pulled from another device without losing local unsynced offline cases.

@@ -4,6 +4,7 @@ import { LEVEL, agePhrase, durationPhrase, pick, reasonPhrase } from '../lib/phr
 import { SYMPTOMS } from '../lib/symptoms.js'
 import { clearCases, seedDemoCases, sortByUrgency } from '../lib/storage.js'
 import { phoneticKey } from '../lib/text.js'
+import ImageLightbox from '../components/ImageLightbox.jsx'
 import { maskName } from '../components/PatientCard.jsx'
 import PatientTimeline from '../components/PatientTimeline.jsx'
 import PhotoQueue from '../components/PhotoQueue.jsx'
@@ -19,7 +20,7 @@ function ago(iso) {
   return h < 24 ? `${h} h ago` : `${Math.round(h / 24)} d ago`
 }
 
-function CaseCard({ c, privateMode, vaccines = {}, onOpenTimeline }) {
+function CaseCard({ c, privateMode, vaccines = {}, onOpenTimeline, onPreview }) {
   const [open, setOpen] = useState(false)
   const p = c.patient
   const age = agePhrase(p)
@@ -28,15 +29,28 @@ function CaseCard({ c, privateMode, vaccines = {}, onOpenTimeline }) {
   const months = ageInMonths(p)
   const vaxKey = patientVaccineKey(p)
   const vax = months != null ? evaluateVaccines(months, (vaxKey && vaccines[vaxKey]) || []) : null
+  const displayName = p.name ? (privateMode || p.private ? maskName(p.name) : p.name) : 'Unnamed patient'
   return (
     <li className={`case ${c.level}`}>
-      <button className="case-head" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <span className={`badge ${c.level}`}>{LEVEL[c.level].label.en}</span>
-        <span className="case-name">{p.name ? (privateMode || p.private ? maskName(p.name) : p.name) : 'Unnamed patient'}
-          {p.private && <span className="badge private lock">🔒 Confidential</span>}</span>
-        <span className="case-age">{age ? age.en : ''}{p.pregnant ? ' · 🤰' : ''}{p.village ? ` · 📍 ${p.village}` : ''}{p.householdId ? ` · 🏠` : ''}</span>
-        <span className="case-time">{ago(c.createdAt)}</span>
-      </button>
+      <div className="case-top-row">
+        {p.avatar && !p.private && (
+          <button
+            type="button"
+            className="case-avatar-btn"
+            onClick={() => onPreview?.({ src: p.avatar, caption: `${displayName}${p.village ? ` · ${p.village}` : ''}` })}
+            aria-label={`View photo of ${displayName}`}
+          >
+            <img className="case-avatar" src={p.avatar} alt={displayName} />
+          </button>
+        )}
+        <button className="case-head" onClick={() => setOpen(!open)} aria-expanded={open}>
+          <span className={`badge ${c.level}`}>{LEVEL[c.level].label.en}</span>
+          <span className="case-name">{displayName}
+            {p.private && <span className="badge private lock">🔒 Confidential</span>}</span>
+          <span className="case-age">{age ? age.en : ''}{p.pregnant ? ' · 🤰' : ''}{p.village ? ` · 📍 ${p.village}` : ''}{p.householdId ? ` · 🏠` : ''}</span>
+          <span className="case-time">{ago(c.createdAt)}</span>
+        </button>
+      </div>
       <div className="case-sym">
         {p.symptoms.map((id) => (
           <span key={id} className="chip">{SYMPTOMS[id].icon} {SYMPTOMS[id].en}</span>
@@ -80,6 +94,7 @@ export default function Dashboard({ cases, vaccines = {}, online, sync, privateM
   const [villageFilter, setVillageFilter] = useState('')
   const [search, setSearch] = useState('')
   const [timelinePatient, setTimelinePatient] = useState(null)
+  const [lightboxImg, setLightboxImg] = useState(null)
 
   const summary = buildTrendSummary(cases, vaccines)
   const villages = [...new Map(cases.filter((c) => c.patient?.village).map((c) => [phoneticKey(c.patient.village), c.patient.village])).entries()]
@@ -136,7 +151,7 @@ export default function Dashboard({ cases, vaccines = {}, online, sync, privateM
 
       <VillageMap cases={cases} selectedVillage={villageFilter} onSelect={setVillageFilter} online={online} />
       <RadarCard cases={cases} />
-      <PhotoQueue cases={cases} privateMode={privateMode} />
+      <PhotoQueue cases={cases} privateMode={privateMode} onPreview={setLightboxImg} />
 
       <div className="dash-filters">
         <div className="pill-row">
@@ -180,7 +195,7 @@ export default function Dashboard({ cases, vaccines = {}, online, sync, privateM
       ) : (
         <ul className="cases">
           {filtered.map((c) => (
-            <CaseCard key={c.id} c={c} privateMode={privateMode} vaccines={vaccines} onOpenTimeline={setTimelinePatient} />
+            <CaseCard key={c.id} c={c} privateMode={privateMode} vaccines={vaccines} onOpenTimeline={setTimelinePatient} onPreview={setLightboxImg} />
           ))}
         </ul>
       )}
@@ -194,6 +209,8 @@ export default function Dashboard({ cases, vaccines = {}, online, sync, privateM
           onClose={() => setTimelinePatient(null)}
         />
       )}
+
+      <ImageLightbox image={lightboxImg} onClose={() => setLightboxImg(null)} />
     </main>
   )
 }
