@@ -125,10 +125,34 @@ describe('Phase 3: zero-key Node + SQLite sync backend', () => {
     expect(get.data.vaccines['gita|rmpur']).toEqual(['bcg', 'opv0'])
   })
 
-  it('POST /api/ask returns keyNotSet cleanly when no cloud key is configured', async () => {
+  it('POST /api/ask returns keyNotSet cleanly when no cloud key is configured, and enforces local safety overrides', async () => {
     const res = await json('/api/ask', { method: 'POST', body: JSON.stringify({ question: 'test', lang: 'hi' }) })
     expect(res.status).toBe(200)
     expect(res.data.keyNotSet).toBe(true)
+
+    const death = await json('/api/ask', { method: 'POST', body: JSON.stringify({ question: 'वह मर गया है क्या करूं', lang: 'hi' }) })
+    expect(death.status).toBe(200)
+    expect(death.data.source).toBe('local-safety')
+    expect(death.data.answer).toContain('ए.एन.एम.')
+  })
+
+  it('POST /api/analyze-photo and /api/transcribe return keyNotSet cleanly without keys and block private photos', async () => {
+    const photoRes = await json('/api/analyze-photo', {
+      method: 'POST',
+      body: JSON.stringify({ dataUrl: 'data:image/jpeg;base64,abc', label: 'Rash' }),
+    })
+    expect(photoRes.status).toBe(200)
+    expect(photoRes.data.keyNotSet).toBe(true)
+
+    const privPhoto = await json('/api/analyze-photo', {
+      method: 'POST',
+      body: JSON.stringify({ dataUrl: 'data:image/jpeg;base64,abc', patient: { private: true } }),
+    })
+    expect(privPhoto.status).toBe(403)
+
+    const stt = await json('/api/transcribe', { method: 'POST', body: JSON.stringify({ audioBase64: 'AAAA', lang: 'hi' }) })
+    expect(stt.status).toBe(200)
+    expect(stt.data.keyNotSet).toBe(true)
   })
 
   it('authenticates PHC doctor & ANM portal login, verifies session token, and logs out', async () => {

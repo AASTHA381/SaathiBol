@@ -404,3 +404,5 @@ h2, h3 { margin: 0; }
 .sheet-handle { width: 42px; height: 5px; border-radius: 99px; background: #d0d5dd; align-self: center; margin-bottom: -4px; }
 .voice-cmds-hint { background: #f0f7f6; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 0.86rem; display: flex; flex-direction: column; gap: 4px; }
 .briefing-followups { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; background: #fff; border: 1px solid var(--line); border-radius: 14px; }
+.ai-btn { border-color: #7a5af8 !important; color: #5925dc; background: #f4f3ff !important; }
+.ai-report { background: #f4f3ff; border: 1px solid #d9d6fe; border-radius: 10px; padding: 10px 12px; font-size: 0.88rem; line-height: 1.45; white-space: pre-wrap; color: var(--ink); }

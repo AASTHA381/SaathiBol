@@ -11,10 +11,40 @@ const STATUSES = [
 
 function PhotoItem({ c, privateMode }) {
   const [note, setNote] = useState(c.photo.note || '')
+  const [aiBusy, setAiBusy] = useState(false)
+  const [aiReport, setAiReport] = useState('')
   const age = agePhrase(c.patient)
   const status = c.photo.status || 'pending'
 
   const setStatus = (next) => updateCasePhotoReview(c.id, { status: next, note })
+
+  const runAiScreening = async () => {
+    setAiBusy(true)
+    setAiReport('')
+    try {
+      const res = await fetch('/api/analyze-photo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ caseId: c.id, dataUrl: c.photo.dataUrl, label: c.photo.label, patient: c.patient }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (data.keyNotSet) {
+        setAiReport('🔑 AI key not set — manual doctor review works offline.')
+      } else if (!res.ok || !data.analysis) {
+        setAiReport(data.error || 'Could not analyze photo right now.')
+      } else {
+        setAiReport(`${data.analysis}\n(${data.disclaimer})`)
+        if (!note.trim()) {
+          setNote(data.analysis)
+          updateCasePhotoReview(c.id, { status, note: data.analysis })
+        }
+      }
+    } catch {
+      setAiReport('Offline — AI photo screening requires internet or local Ollama.')
+    } finally {
+      setAiBusy(false)
+    }
+  }
 
   return (
     <li className={`pq-item ${status}`}>
@@ -36,7 +66,11 @@ function PhotoItem({ c, privateMode }) {
               {s.label}
             </button>
           ))}
+          <button className="pill ai-btn" onClick={runAiScreening} disabled={aiBusy}>
+            {aiBusy ? '⏳ Analyzing…' : '✨ AI Screening'}
+          </button>
         </div>
+        {aiReport && <div className="ai-report">{aiReport}</div>}
         <div className="pq-note">
           <input
             type="text"

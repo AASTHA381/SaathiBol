@@ -3,8 +3,11 @@ import { createReadStream, existsSync, statSync } from 'node:fs'
 import http from 'node:http'
 import { extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { answerLocal } from '../src/lib/knowledge.js'
 import { detectOutbreaks } from '../src/lib/radar.js'
+import { scanSensitive } from '../src/lib/sensitive.js'
 import { LEVEL_ORDER } from '../src/lib/triage.js'
+import { analyzePhotoLlm, askGroundedLlm, llmStatus } from './llm.js'
 import { createStore, defaultDbPath } from './store.js'
 
 const MIME = {
@@ -137,12 +140,16 @@ export function createServer({ dbPath = defaultDbPath(), distDir = resolve(proce
       if (pathname === '/api/health' && method === 'GET') {
         const cases = store.listCases()
         const pendingPhotos = cases.filter((c) => c.photo && !c.patient?.private && (c.photo.status || 'pending') === 'pending').length
+        const ai = llmStatus()
         return sendJson(res, 200, {
           ok: true,
           storage: store.engine,
           cases: cases.length,
           pendingPhotos,
-          cloudQaConfigured: Boolean(process.env.QA_API_URL),
+          cloudQaConfigured: Boolean(ai.configured || process.env.QA_API_URL),
+          llmProvider: ai.provider,
+          llmModel: ai.model,
+          sttProvider: process.env.WISPR_API_KEY ? 'wispr-flow' : process.env.GROQ_API_KEY ? 'groq-whisper' : 'web-speech',
         })
       }
 
@@ -191,17 +198,97 @@ export function createServer({ dbPath = defaultDbPath(), distDir = resolve(proce
         return sendJson(res, 200, { ok: true, patientKey: body.patientKey, vaccineIds: saved })
       }
 
+      if (pathname === '/api/analyze-photo' && method === 'POST') {
+        const body = await readJson(req)
+        const existing = body.caseId ? store.getCase(body.caseId) : null
+        if (existing?.patient?.private || body.patient?.private) {
+          return sendJson(res, 403, { error: 'Photo analysis is disabled for confidential visits.' })
+        }
+        const dataUrl = existing?.photo?.dataUrl || body.dataUrl
+        const label = existing?.photo?.label || body.label || ''
+        const patient = existing?.patient || body.patient || {}
+        if (!dataUrl) return sendJson(res, 400, { error: 'Photo data is required' })
+
+        const resAi = await analyzePhotoLlm({ dataUrl, label, patient, distDir })
+        if (resAi.keyNotSet) {
+          return sendJson(res, 200, { keyNotSet: true, message: 'AI key not set — manual doctor review works offline.' })
+        }
+        const disclaimer = 'AI screening aid only — demo only, not a medical diagnosis.'
+        if (existing) {
+          store.updatePhotoReview(existing.id, { status: existing.photo.status || 'pending', note: resAi.text })
+        }
+        return sendJson(res, 200, { ok: true, provider: resAi.provider, model: resAi.model, analysis: resAi.text, disclaimer })
+      }
+
+      if (pathname === '/api/transcribe' && method === 'POST') {
+        const body = await readJson(req)
+        if (!body.audioBase64) return sendJson(res, 400, { error: 'audioBase64 required' })
+        // 1. Wispr Flow REST API if WISPR_API_KEY is set
+        if (process.env.WISPR_API_KEY) {
+          const wRes = await fetch('https://platform-api.wisprflow.ai/api/v1/dash/api', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.WISPR_API_KEY}` },
+            body: JSON.stringify({ audio: body.audioBase64, language: [String(body.lang || 'hi').slice(0, 2)] }),
+          })
+          if (!wRes.ok) return sendJson(res, 502, { error: `Wispr Flow failed (${wRes.status})` })
+          const wData = await wRes.json()
+          return sendJson(res, 200, { ok: true, provider: 'wispr-flow', text: String(wData.text || '').trim() })
+        }
+        // 2. Groq Whisper-large-v3-turbo if GROQ_API_KEY is set
+        if (process.env.GROQ_API_KEY) {
+          const form = new FormData()
+          const bytes = Buffer.from(body.audioBase64, 'base64')
+          form.append('file', new Blob([bytes], { type: body.mimeType || 'audio/webm' }), 'speech.webm')
+          form.append('model', 'whisper-large-v3-turbo')
+          form.append('language', String(body.lang || 'hi').slice(0, 2))
+          const gRes = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${process.env.GROQ_API_KEY}` },
+            body: form,
+          })
+          if (!gRes.ok) return sendJson(res, 502, { error: `Groq Whisper failed (${gRes.status})` })
+          const gData = await gRes.json()
+          return sendJson(res, 200, { ok: true, provider: 'groq-whisper', text: String(gData.text || '').trim() })
+        }
+        return sendJson(res, 200, { keyNotSet: true, message: 'No cloud STT key set; use browser Web Speech API.' })
+      }
+
       if (pathname === '/api/ask' && method === 'POST') {
+        const body = await readJson(req)
+        const question = String(body.question || '').trim()
+        const lang = body.lang === 'en' ? 'en' : 'hi'
+        if (!question) return sendJson(res, 400, { error: 'question required' })
+
+        // Safety guardrails ALWAYS run before any LLM:
+        // 1. Stigma-safe sensitive topics never leave the server/device to a cloud LLM.
+        // 2. Priority safety overrides (e.g. death_reporting) never delegate to an LLM.
+        const sens = scanSensitive(question)
+        const local = answerLocal(question)
+        if (sens.found || local.priority) {
+          return sendJson(res, 200, {
+            ok: true,
+            source: 'local-safety',
+            title: local.title,
+            answer: local.answer[lang],
+          })
+        }
+
+        // Try grounded LLM (Ollama MedGemma -> Groq) with our offline NHM/WHO entry as grounding context
+        const context = local.matched ? `${local.title.en}: ${local.answer.en}` : ''
+        const ai = await askGroundedLlm({ question, lang, context })
+        if (ai.ok && ai.text) {
+          return sendJson(res, 200, { ok: true, source: ai.provider, model: ai.model, answer: ai.text })
+        }
+
         const qaUrl = process.env.QA_API_URL
         if (!qaUrl) return sendJson(res, 200, { keyNotSet: true, message: 'Cloud AI key not set; use on-device offline knowledge base.' })
-        const body = await readJson(req)
         const upstream = await fetch(qaUrl, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             ...(process.env.QA_API_KEY ? { Authorization: `Bearer ${process.env.QA_API_KEY}` } : {}),
           },
-          body: JSON.stringify({ question: body.question || '', lang: body.lang || 'hi' }),
+          body: JSON.stringify({ question, lang }),
         })
         if (!upstream.ok) return sendJson(res, 502, { error: `Upstream failed (${upstream.status})` })
         const data = await upstream.json()

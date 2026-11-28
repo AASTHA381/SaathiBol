@@ -38,8 +38,36 @@ export default function Ask({ lang, setLang }) {
     setQuestion(sens.text)
     setNote(null)
     setState({ kind: 'loading' })
+
+    const local = answerLocal(q)
     let res = null
-    if (qaConfigured() && !sens.found) {
+
+    // Safety guardrails: stigma-safe questions and priority safety overrides
+    // (like death reporting) stay 100% on-device and never go to a cloud LLM.
+    if (!sens.found && !local.priority && navigator.onLine) {
+      try {
+        const apiRes = await fetch('/api/ask', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: q, lang }),
+        })
+        if (apiRes.ok) {
+          const data = await apiRes.json()
+          if (data.answer && !data.keyNotSet && data.source !== 'local-safety') {
+            res = {
+              title: { hi: `AI सहायक (${data.source || 'cloud'})`, en: `AI Assistant (${data.source || 'cloud'})` },
+              answer: { hi: data.answer, en: data.answer },
+              source: 'cloud',
+              model: data.model || '',
+            }
+          }
+        }
+      } catch {
+        /* fall back seamlessly to offline knowledge base */
+      }
+    }
+
+    if (!res && qaConfigured() && !sens.found && !local.priority) {
       try {
         const text = await askCloud(q, lang)
         if (text) res = { title: { hi: 'क्लाउड जवाब', en: 'Cloud answer' }, answer: { hi: text, en: text }, source: 'cloud' }
@@ -47,7 +75,7 @@ export default function Ask({ lang, setLang }) {
         setNote(e instanceof KeyNotSetError ? 'key' : 'cloud-failed')
       }
     }
-    res ??= { ...answerLocal(q), source: 'local' }
+    res ??= { ...local, source: 'local' }
     setResult(res)
     setState({ kind: 'answer' })
     speakAnswer(res.answer)
