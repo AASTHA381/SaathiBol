@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import DisambiguateCard from '../components/DisambiguateCard.jsx'
 import PatientCard from '../components/PatientCard.jsx'
 import PhotoCapture from '../components/PhotoCapture.jsx'
 import ResultCard from '../components/ResultCard.jsx'
 import ReturningCard from '../components/ReturningCard.jsx'
+import ScreenShield from '../components/ScreenShield.jsx'
 import SymptomPicker from '../components/SymptomPicker.jsx'
 import VaccineCard from '../components/VaccineCard.jsx'
 import { LevelMeter, MicButton, RecordingBadge, ReplyBox } from '../components/Voice.jsx'
@@ -19,7 +21,13 @@ const NOTICES = {
 }
 
 export default function Visit({ settings, setSettings, headphones, online, cases, vaccines = {}, goDashboard }) {
-  const saathi = useSaathi({ ptt: settings.ptt, privateMode: settings.privateMode, headphonesOk: headphones.ok, online })
+  const [shieldOn, setShieldOn] = useState(false)
+  const saathi = useSaathi({
+    ptt: settings.ptt,
+    privateMode: settings.privateMode || shieldOn,
+    headphonesOk: headphones.ok,
+    online,
+  })
   const { lang, status, running } = saathi
   const t = (hi, en) => (lang === 'en' ? en : hi)
 
@@ -134,6 +142,9 @@ export default function Visit({ settings, setSettings, headphones, online, cases
             <span />
           </button>
         </div>
+        <button className="shield-open" onClick={() => setShieldOn(true)}>
+          👁️ {t('सुरक्षित स्क्रीन (पास कोई हो तो छिपाएँ)', 'Hide screen (family nearby)')}
+        </button>
         <button className="test-voice" onClick={saathi.testVoice} disabled={saathi.voice.mode === 'none'}>
           🔊 {t('आवाज़ जाँचें', 'Test voice')}
           <small>{saathi.voice.mode === 'fallback' ? t('· अंग्रेज़ी आवाज़', '· English voice') : saathi.voice.voiceName ? `· ${saathi.voice.voiceName}` : ''}</small>
@@ -156,6 +167,7 @@ export default function Visit({ settings, setSettings, headphones, online, cases
           onSubmit={saathi.submitPicker}
         />
       )}
+      {shieldOn && <ScreenShield lang={lang} onClose={() => setShieldOn(false)} />}
     </main>
   )
 }

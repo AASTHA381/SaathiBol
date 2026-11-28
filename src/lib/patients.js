@@ -14,6 +14,20 @@ export function findPriorVisits(cases, patient, { excludeId } = {}) {
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
 }
 
+// Groups all visits into households (by householdId, or by village if none).
+export function findHouseholdMembers(cases, patient) {
+  if (!patient?.householdId) return []
+  const hh = phoneticKey(patient.householdId)
+  if (!hh) return []
+  const byPerson = new Map()
+  for (const c of cases) {
+    if (!c.patient?.householdId || phoneticKey(c.patient.householdId) !== hh) continue
+    const key = `${phoneticKey(c.patient.name || '')}|${c.patient.age ?? ''}`
+    if (!byPerson.has(key)) byPerson.set(key, c)
+  }
+  return [...byPerson.values()]
+}
+
 // Groups matching past visits into DISTINCT people so two patients with the
 // same name in the same village (e.g. 4-year-old Geeta vs 26-year-old Geeta in
 // Rampur) appear as separate candidates for voice + photo confirmation.

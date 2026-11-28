@@ -1,11 +1,14 @@
 import { useState } from 'react'
-import { LEVEL, agePhrase, pick, reasonPhrase } from '../lib/phrases.js'
+import { buildTrendSummary, casesToCsv } from '../lib/analytics.js'
+import { LEVEL, agePhrase, durationPhrase, pick, reasonPhrase } from '../lib/phrases.js'
 import { SYMPTOMS } from '../lib/symptoms.js'
 import { clearCases, seedDemoCases, sortByUrgency } from '../lib/storage.js'
-import { durationPhrase } from '../lib/phrases.js'
+import { phoneticKey } from '../lib/text.js'
 import { maskName } from '../components/PatientCard.jsx'
+import PatientTimeline from '../components/PatientTimeline.jsx'
 import PhotoQueue from '../components/PhotoQueue.jsx'
 import RadarCard from '../components/RadarCard.jsx'
+import VillageMap from '../components/VillageMap.jsx'
 import { ageInMonths, evaluateVaccines, patientVaccineKey } from '../lib/vaccines.js'
 
 function ago(iso) {
@@ -16,7 +19,7 @@ function ago(iso) {
   return h < 24 ? `${h} h ago` : `${Math.round(h / 24)} d ago`
 }
 
-function CaseCard({ c, privateMode, vaccines = {} }) {
+function CaseCard({ c, privateMode, vaccines = {}, onOpenTimeline }) {
   const [open, setOpen] = useState(false)
   const p = c.patient
   const age = agePhrase(p)
@@ -31,7 +34,7 @@ function CaseCard({ c, privateMode, vaccines = {} }) {
         <span className={`badge ${c.level}`}>{LEVEL[c.level].label.en}</span>
         <span className="case-name">{p.name ? (privateMode || p.private ? maskName(p.name) : p.name) : 'Unnamed patient'}
           {p.private && <span className="badge private lock">🔒 Confidential</span>}</span>
-        <span className="case-age">{age ? age.en : ''}{p.pregnant ? ' · 🤰' : ''}{p.village ? ` · 📍 ${p.village}` : ''}</span>
+        <span className="case-age">{age ? age.en : ''}{p.pregnant ? ' · 🤰' : ''}{p.village ? ` · 📍 ${p.village}` : ''}{p.householdId ? ` · 🏠` : ''}</span>
         <span className="case-time">{ago(c.createdAt)}</span>
       </button>
       <div className="case-sym">
@@ -44,7 +47,14 @@ function CaseCard({ c, privateMode, vaccines = {} }) {
       </div>
       <div className="case-foot">
         <span className={c.synced ? 'sync ok' : 'sync wait'}>{c.synced ? '✓ Synced' : '⏳ Waiting to sync'}</span>
-        <span className="muted tiny">{c.demo ? 'sample case' : c.source === 'demo' ? 'demo run' : c.source === 'picker' ? 'icon entry' : 'voice'}</span>
+        <div className="case-foot-right">
+          {p.name && (
+            <button className="history-btn" onClick={() => onOpenTimeline(p)}>
+              📋 History
+            </button>
+          )}
+          <span className="muted tiny">{c.demo ? 'sample case' : c.source === 'demo' ? 'demo run' : c.source === 'picker' ? 'icon entry' : 'voice'}</span>
+        </div>
       </div>
       {open && (
         <div className="case-detail">
@@ -66,37 +76,105 @@ function CaseCard({ c, privateMode, vaccines = {} }) {
 }
 
 export default function Dashboard({ cases, vaccines = {}, online, sync, privateMode }) {
-  const sorted = sortByUrgency(cases)
+  const [levelFilter, setLevelFilter] = useState('all') // all | urgent | phc | home | unsynced
+  const [villageFilter, setVillageFilter] = useState('')
+  const [timelinePatient, setTimelinePatient] = useState(null)
+
+  const summary = buildTrendSummary(cases, vaccines)
+  const villages = [...new Map(cases.filter((c) => c.patient?.village).map((c) => [phoneticKey(c.patient.village), c.patient.village])).entries()]
+
+  const filtered = sortByUrgency(cases).filter((c) => {
+    if (levelFilter === 'unsynced' && c.synced) return false
+    if (['urgent', 'phc', 'home'].includes(levelFilter) && c.level !== levelFilter) return false
+    if (villageFilter && phoneticKey(c.patient?.village || '') !== villageFilter) return false
+    return true
+  })
+
   const count = (l) => cases.filter((c) => c.level === l).length
+
+  const exportCsv = () => {
+    const csv = casesToCsv(filtered)
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `saathibol-register-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
   return (
     <main className="page">
       <h1 className="dash-title">ANM डैशबोर्ड <small>Supervisor view</small></h1>
       {!online && <div className="banner warn">📴 Offline — cases are saved on this phone and will sync later.</div>}
+
+      <section className="card trend" aria-label="72-hour trend summary">
+        <h2>📊 72-hour brief</h2>
+        <ul className="trend-list">
+          {summary.lines.map((line, i) => (
+            <li key={i}>{line}</li>
+          ))}
+        </ul>
+      </section>
+
       <div className="tiles">
         {['urgent', 'phc', 'home'].map((l) => (
-          <div key={l} className={`tile ${l}`}>
+          <button key={l} className={`tile ${l} ${levelFilter === l ? 'active' : ''}`} onClick={() => setLevelFilter(levelFilter === l ? 'all' : l)}>
             <div className="tile-n">{count(l)}</div>
             <div className="tile-l">{LEVEL[l].label.en}</div>
-          </div>
+          </button>
         ))}
       </div>
+
+      <VillageMap cases={cases} selectedVillage={villageFilter} onSelect={setVillageFilter} />
       <RadarCard cases={cases} />
       <PhotoQueue cases={cases} privateMode={privateMode} />
+
+      <div className="dash-filters">
+        <div className="pill-row">
+          {[['all', 'All'], ['urgent', 'Urgent'], ['phc', 'PHC'], ['home', 'Home'], ['unsynced', 'Unsynced']].map(([id, label]) => (
+            <button key={id} className={`pill filter-pill ${levelFilter === id ? 'sel' : ''}`} onClick={() => setLevelFilter(id)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        {villages.length > 0 && (
+          <select className="village-select" aria-label="Filter by village" value={villageFilter} onChange={(e) => setVillageFilter(e.target.value)}>
+            <option value="">All villages ({villages.length})</option>
+            {villages.map(([key, name]) => (
+              <option key={key} value={key}>📍 {name}</option>
+            ))}
+          </select>
+        )}
+      </div>
+
       <div className="dash-actions">
         <button onClick={sync.syncNow} disabled={!online || sync.pending === 0 || sync.syncing}>
           {sync.syncing ? 'Syncing…' : `Sync now${sync.pending ? ` (${sync.pending})` : ''}`}
         </button>
+        <button onClick={exportCsv} disabled={filtered.length === 0}>⬇️ Export CSV</button>
         <button onClick={() => seedDemoCases({ force: true })}>Add demo cases</button>
         <button onClick={() => window.confirm('Delete all saved cases from this phone?') && clearCases()}>Clear</button>
       </div>
-      {sorted.length === 0 ? (
-        <p className="empty">No cases yet. Record a visit on the first tab, or add demo cases.</p>
+
+      {filtered.length === 0 ? (
+        <p className="empty">No matching cases. Adjust filters, record a visit, or add demo cases.</p>
       ) : (
         <ul className="cases">
-          {sorted.map((c) => (
-            <CaseCard key={c.id} c={c} privateMode={privateMode} vaccines={vaccines} />
+          {filtered.map((c) => (
+            <CaseCard key={c.id} c={c} privateMode={privateMode} vaccines={vaccines} onOpenTimeline={setTimelinePatient} />
           ))}
         </ul>
+      )}
+
+      {timelinePatient && (
+        <PatientTimeline
+          patient={timelinePatient}
+          cases={cases}
+          vaccines={vaccines}
+          privateMode={privateMode}
+          onClose={() => setTimelinePatient(null)}
+        />
       )}
     </main>
   )

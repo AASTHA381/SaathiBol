@@ -6,7 +6,7 @@ import { patientVaccineKey } from './vaccines.js'
 // Only the *text* of a visit is stored (never audio).
 const KEY = 'saathibol.cases.v1'
 const VAX_KEY = 'saathibol.vaccines.v1'
-const SEEDED_KEY = 'saathibol.seeded.v5'
+const SEEDED_KEY = 'saathibol.seeded.v6'
 const EVENT = 'saathibol:cases'
 const VAX_EVENT = 'saathibol:vaccines'
 
@@ -126,20 +126,22 @@ export function seedDemoCases({ force = false } = {}) {
       script: sample.script,
       at: now - (i + 1) * 17 * 60 * 1000,
       avatar: DEMO_AVATARS[sample.id] ?? null,
+      householdId: sample.id === 'sunita' ? 'Devi Household (Rampur)' : null,
       photo: sample.id === 'sunita' ? { ...DEMO_PHOTOS.pallor, capturedAt: new Date(now - 17 * 60 * 1000).toISOString() } : null,
     })),
     ...SEED_EXTRA.map((x, i) => ({
       script: x.script,
       at: now - x.hoursAgo * 3600 * 1000,
       avatar: x.avatarKey ? DEMO_AVATARS[x.avatarKey] : null,
+      householdId: i === 0 ? 'Devi Household (Rampur)' : i === 2 ? 'Kumari Household (Rampur)' : null,
       photo: i === 0 ? { ...DEMO_PHOTOS.rash, capturedAt: new Date(now - x.hoursAgo * 3600 * 1000).toISOString() } : null,
     })),
   ]
   const seeds = specs
-    .map(({ script, at, avatar, photo }) => {
+    .map(({ script, at, avatar, householdId, photo }) => {
       const finished = simulate(script)
       if (!finished) return null
-      const patient = avatar ? { ...finished.patient, avatar } : finished.patient
+      const patient = { ...finished.patient, ...(avatar ? { avatar } : {}), ...(householdId ? { householdId } : {}) }
       return { ...buildCase({ ...finished, patient, source: 'demo', photo }), createdAt: new Date(at).toISOString(), synced: true, demo: true }
     })
     .filter(Boolean)

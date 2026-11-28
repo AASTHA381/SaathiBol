@@ -111,9 +111,70 @@ export const ENTRIES = [
     id: 'hygiene',
     title: ans('सफ़ाई और पानी', 'Hygiene and safe water'),
     patterns: [/hath\s*dho\w*|hand\s*wash\w*|हाथ\s*धो|sabun|soap|साबुन|saf\s*pani|safe\s*water|ubal\w*|boil\w*|उबाल|साफ़\s*पानी|साफ\s*पानी|shauch|toilet|शौच/],
+    keywords: 'handwashing soap clean drinking water boil toilet sanitation hygiene diarrhoea prevention',
     answer: ans(
       'खाने से पहले और शौच के बाद साबुन से हाथ धोइए। पीने का पानी ढककर रखिए, और शक हो तो उबालकर पिलाइए। खुले में शौच न करें। इससे दस्त और कई बीमारियाँ रुकती हैं।',
       'Wash hands with soap before eating and after using the toilet. Keep drinking water covered, and boil it if in doubt. Avoid open defecation. This prevents diarrhoea and many other illnesses.',
+    ),
+  },
+  {
+    id: 'malaria',
+    title: ans('मलेरिया और कंपकंपी', 'Malaria and chills'),
+    patterns: [/malari\w*|मलेरिया/, /kamp\w*|kapkapi|shiver\w*|chills?|कंपकंपी|कपकपी|ठंड\s*लग/, /machchhar|mosquito|मच्छर|मच्छरदानी/],
+    keywords: 'malaria chills shivering fever mosquito net rdt blood test nvbdcp',
+    answer: ans(
+      'ठंड और कंपकंपी के साथ बुखार आए तो पीएचसी या आशा किट से मलेरिया की जाँच कराइए। घर के पास पानी जमा न होने दें और मच्छरदानी में सोएँ। पूरी दवा डॉक्टर की सलाह से लें।',
+      'For fever with chills or shivering, get a malaria blood test (RDT) at the PHC or with the ASHA kit. Prevent standing water and sleep under a mosquito net. Complete the full medicine course as advised.',
+    ),
+  },
+  {
+    id: 'malnutrition',
+    title: ans('बच्चे में कुपोषण', 'Child malnutrition'),
+    patterns: [/kuposh\w*|malnutri\w*|कुपोषण|वजन\s*कम|vajan\s*kam|underweight|du[bp]la|दुबला|muac|पोषण\s*पुनर्वास|\bnrc\b/],
+    keywords: 'malnutrition underweight thin child wasting swelling feet muac nutrition rehabilitation centre nrc',
+    answer: ans(
+      'बच्चे का वज़न न बढ़े, बांह बहुत पतली हो या दोनों पैरों में सूजन हो तो यह कुपोषण का संकेत है। छह महीने बाद घर का गाढ़ा खाना बार-बार खिलाएँ। गंभीर कमज़ोरी या सूजन पर पीएचसी या पोषण केंद्र भेजें।',
+      'Poor weight gain, very thin arms, or swelling in both feet are signs of malnutrition. After six months, feed thick home-cooked meals often. For severe thinness or foot swelling, refer to the PHC or Nutrition Rehabilitation Centre.',
+    ),
+  },
+  {
+    id: 'tuberculosis',
+    title: ans('दो हफ़्ते से ज़्यादा खांसी (टीबी जाँच)', 'Prolonged cough (TB screening)'),
+    patterns: [/\btb\b|tuberculosis|टीबी|क्षय\s*रोग|तपेदिक/, /do\s*hafte\s*(?:se\s*)?(?:jyada|zyada)?\s*khans|दो\s*हफ्ते\s*से\s*खांसी|lambi\s*khans|रात\s*में\s*पसीना|night\s*sweat|balgam|बलगम/],
+    keywords: 'tb tuberculosis cough two weeks sputum test night sweats weight loss dots free treatment',
+    answer: ans(
+      'दो हफ़्ते से ज़्यादा खांसी, शाम को हल्का बुखार, रात में पसीना या वज़न कम हो तो पीएचसी में मुफ़्त बलगम जाँच कराइए। टीबी का पूरा इलाज सरकारी केंद्र पर मुफ़्त है और इससे पूरी तरह ठीक हो सकते हैं।',
+      'For a cough lasting more than two weeks, evening fever, night sweats or weight loss, get a free sputum test at the PHC. TB treatment is completely free at government centres and is fully curable.',
+    ),
+  },
+  {
+    id: 'uti',
+    title: ans('पेशाब में जलन', 'Painful urination (UTI)'),
+    patterns: [/peshab\s*(?:me\s*|mein\s*)?(?:jalan|dard)|पेशाब\s*(?:में\s*)?(?:जलन|दर्द)|\buti\b|urinary\s*(?:tract|infection)|burning\s*urin/],
+    keywords: 'uti urinary tract infection burning painful urination water hygiene phc test',
+    answer: ans(
+      'पेशाब में जलन या बार-बार पेशाब आए तो साफ़ पानी ज़्यादा पिएँ और सफ़ाई रखें। बुखार, कमर या पेट में दर्द हो, या गर्भवती महिला को जलन हो, तो पीएचसी में जाँच कराइए।',
+      'For burning or frequent urination, drink plenty of clean water and maintain hygiene. If there is fever, back or stomach pain, or if the woman is pregnant, refer to the PHC for testing.',
+    ),
+  },
+  {
+    id: 'lymphatic_filariasis',
+    title: ans('हाथीपाँव (फ़ाइलेरिया)', 'Lymphatic filariasis'),
+    patterns: [/hathi\s*pan?v|hathipav|filari\w*|हाथी\s*पांव|हाथीपांव|फाइलेरिया|फ़ाइलेरिया|elephantiasis/],
+    keywords: 'filariasis elephantiasis swollen leg lymphedema mda mosquito prevention',
+    answer: ans(
+      'पैर या हाथ में पुरानी सूजन फ़ाइलेरिया का संकेत हो सकती है। प्रभावित हिस्से को रोज़ साबुन और साफ़ पानी से धोकर सुखाएँ। साल में एक बार सरकारी एम.डी.ए. दवा ज़रूर लें और पीएचसी में दिखाएँ।',
+      'Long-term swelling in a leg or arm may be filariasis. Wash and dry the affected limb daily with soap and clean water. Take the annual government MDA tablets and show at the PHC.',
+    ),
+  },
+  {
+    id: 'family_planning',
+    title: ans('परिवार नियोजन', 'Family planning'),
+    patterns: [/parivar\s*niyojan|family\s*planning|bachch\w*\s*me\s*antar|बच्चों\s*में\s*अंतर|antara|अंतरा|mala\s*n|माला\s*एन|chhaya|छाया|copper\s*t|कॉपर\s*टी/],
+    keywords: 'family planning spacing birth control copper-t antara chhaya condom phc confidential',
+    answer: ans(
+      'दो बच्चों के बीच कम से कम तीन साल का अंतर माँ और बच्चे दोनों के लिए सुरक्षित है। कंडोम, छाया गोली, अंतरा सुई और कॉपर-टी पीएचसी पर मुफ़्त और गोपनीय रूप से मिलते हैं।',
+      'Spacing children by at least three years keeps both mother and baby safer. Condoms, Chhaya pills, Antara injections and Copper-T are available free and confidentially at the PHC.',
     ),
   },
 ]
@@ -132,15 +193,48 @@ export function prepare(q) {
   return lightNormalize(q).replace(/[a-z]+/g, collapseWord)
 }
 
+const STOP = new Set(['the', 'is', 'in', 'to', 'of', 'a', 'and', 'for', 'or', 'if', 'has', 'what', 'do', 'how', 'with', 'are', 'can', 'be', 'my', 'kya', 'hai', 'hain', 'ko', 'ka', 'ki', 'ke', 'se', 'mein', 'me', 'ho', 'toh', 'karein', 'karen', 'क्या', 'है', 'हैं', 'को', 'का', 'की', 'के', 'से', 'में', 'हो', 'तो', 'करें'])
+
+const tokenize = (str) =>
+  prepare(str)
+    .split(/[^\p{L}\p{M}\d]+/u)
+    .filter((w) => w.length >= 2 && !STOP.has(w))
+
+// Build a lightweight client-side TF-IDF index over all offline NHM/WHO entries.
+const DOC_TOKENS = ENTRIES.map((e) => {
+  const bag = tokenize(`${e.title.hi} ${e.title.en} ${e.keywords || ''} ${e.answer.hi} ${e.answer.en}`)
+  const tf = new Map()
+  for (const w of bag) tf.set(w, (tf.get(w) || 0) + 1)
+  return { tf, len: Math.max(1, bag.length) }
+})
+const DF = new Map()
+for (const doc of DOC_TOKENS) for (const w of doc.tf.keys()) DF.set(w, (DF.get(w) || 0) + 1)
+const IDF = (w) => Math.log((ENTRIES.length + 1) / ((DF.get(w) || 0) + 1)) + 1
+
+function tfidfScore(qTokens, docIdx) {
+  if (!qTokens.length) return 0
+  const doc = DOC_TOKENS[docIdx]
+  let score = 0
+  for (const w of qTokens) {
+    const f = doc.tf.get(w)
+    if (f) score += (f / doc.len) * IDF(w)
+  }
+  return score
+}
+
 export function answerLocal(question) {
   const t = prepare(question)
   if (!t) return { ...FALLBACK, matched: false }
+  const qTokens = tokenize(question)
   let best = null
   let bestScore = 0
-  for (const e of ENTRIES) {
+  for (let i = 0; i < ENTRIES.length; i++) {
+    const e = ENTRIES[i]
     const hits = e.patterns.filter((re) => re.test(t)).length
-    if (hits < (e.min ?? 1)) continue
-    const score = hits + (hits >= 2 ? (e.boost ?? 0) : 0)
+    const regexScore = hits >= (e.min ?? 1) ? hits + (hits >= 2 ? (e.boost ?? 0) : 0) : 0
+    const lexical = tfidfScore(qTokens, i)
+    // Require either a pattern match OR a strong TF-IDF overlap (avoids guessing on unrelated questions).
+    const score = regexScore > 0 ? regexScore + lexical : lexical >= 0.25 ? lexical : 0
     if (score > bestScore) {
       best = e
       bestScore = score
