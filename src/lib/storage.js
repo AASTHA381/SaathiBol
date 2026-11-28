@@ -1,6 +1,7 @@
 import { LEVEL_ORDER } from './triage.js'
 import { SAMPLES, SEED_EXTRA, simulate } from './demo.js'
 import { DEMO_AVATARS, DEMO_PHOTOS } from './demoPhotos.js'
+import { pushPhotoReview, pushVaccines } from './sync.js'
 import { patientVaccineKey } from './vaccines.js'
 
 // Only the *text* of a visit is stored (never audio).
@@ -54,8 +55,26 @@ export function toggleVaccine(patientKey, vaccineId) {
   if (!patientKey || !vaccineId) return
   const map = readVaccines()
   const list = Array.isArray(map[patientKey]) ? map[patientKey] : []
-  map[patientKey] = list.includes(vaccineId) ? list.filter((id) => id !== vaccineId) : [...list, vaccineId]
+  const next = list.includes(vaccineId) ? list.filter((id) => id !== vaccineId) : [...list, vaccineId]
+  map[patientKey] = next
   writeVaccines(map)
+  if (typeof navigator !== 'undefined' && navigator.onLine) pushVaccines(patientKey, next)
+}
+
+export function mergeRemoteVaccines(remoteMap) {
+  if (!remoteMap || typeof remoteMap !== 'object') return
+  const local = readVaccines()
+  let changed = false
+  for (const [k, ids] of Object.entries(remoteMap)) {
+    if (!Array.isArray(ids)) continue
+    const prev = Array.isArray(local[k]) ? local[k] : []
+    const merged = [...new Set([...prev, ...ids])]
+    if (merged.length !== prev.length) {
+      local[k] = merged
+      changed = true
+    }
+  }
+  if (changed) writeVaccines(local)
 }
 
 export function updateCasePhotoReview(caseId, { status, note }) {
@@ -66,6 +85,31 @@ export function updateCasePhotoReview(caseId, { status, note }) {
         : c,
     ),
   )
+  if (typeof navigator !== 'undefined' && navigator.onLine) pushPhotoReview(caseId, { status, note })
+}
+
+// Merges synced cases pulled from another device without losing local unsynced offline cases.
+export function mergeRemoteCases(remoteCases) {
+  if (!Array.isArray(remoteCases) || remoteCases.length === 0) return
+  const local = read()
+  const byId = new Map(local.map((c) => [c.id, c]))
+  let changed = false
+  for (const r of remoteCases) {
+    if (!r?.id) continue
+    const existing = byId.get(r.id)
+    if (!existing) {
+      byId.set(r.id, { ...r, synced: true })
+      changed = true
+    } else if (existing.synced) {
+      const rRev = r.photo?.reviewedAt || ''
+      const lRev = existing.photo?.reviewedAt || ''
+      if (rRev && rRev > lRev) {
+        byId.set(r.id, { ...existing, photo: r.photo })
+        changed = true
+      }
+    }
+  }
+  if (changed) write([...byId.values()])
 }
 
 export function loadCases() {

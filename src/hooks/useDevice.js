@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { loadCases, loadVaccines, markSynced, subscribeCases, subscribeVaccines } from '../lib/storage.js'
-import { pushCases } from '../lib/sync.js'
+import { loadCases, loadVaccines, markSynced, mergeRemoteCases, mergeRemoteVaccines, subscribeCases, subscribeVaccines } from '../lib/storage.js'
+import { pullCases, pullVaccines, pushCases } from '../lib/sync.js'
 
 export function useOnline() {
   const [online, setOnline] = useState(() => navigator.onLine)
@@ -30,7 +30,8 @@ export function useVaccines() {
 }
 
 // Cases are always saved locally first. Anything not yet synced is pushed
-// automatically as soon as the phone is online again.
+// automatically as soon as the phone is online, and synced cases from other
+// devices (e.g. an ASHA's phone -> ANM's laptop) are pulled into localStorage.
 export function useSync(cases, online) {
   const [syncing, setSyncing] = useState(false)
   const busy = useRef(false)
@@ -38,12 +39,14 @@ export function useSync(cases, online) {
 
   const syncNow = useCallback(async () => {
     if (busy.current || !navigator.onLine) return
-    const batch = loadCases().filter((c) => !c.synced)
-    if (!batch.length) return
     busy.current = true
     setSyncing(true)
     try {
-      markSynced(await pushCases(batch))
+      const batch = loadCases().filter((c) => !c.synced)
+      if (batch.length) markSynced(await pushCases(batch))
+      const [remoteCases, remoteVax] = await Promise.all([pullCases(), pullVaccines()])
+      if (remoteCases) mergeRemoteCases(remoteCases)
+      if (remoteVax) mergeRemoteVaccines(remoteVax)
     } catch {
       // stays pending; retried on the next change or reconnect
     } finally {
@@ -53,7 +56,7 @@ export function useSync(cases, online) {
   }, [])
 
   useEffect(() => {
-    if (online && pending.length) syncNow()
+    if (online) syncNow()
   }, [online, pending.length, syncNow])
 
   return { syncing, syncNow, pending: pending.length }

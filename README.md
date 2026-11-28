@@ -10,7 +10,7 @@ Voice-first assistant prototype for ASHA workers. She speaks Hindi (with English
 docker compose up --build    # then open http://localhost:3000
 ```
 
-No secret keys or `.env` file are needed (see `.env.example`). Use `localhost` (or HTTPS) so the browser allows the microphone.
+Runs a single Node 22 container serving both the built React PWA and the built-in SQLite multi-device sync API (`/api/health`, `/api/sync-record`, `/api/records`, `/api/outbreak-radar`, `/api/photo-queue`, `/api/photo-review`, `/api/vaccines`, `/api/ask`) with a persistent Docker volume (`saathibol_data:/data`). No secret keys or `.env` file are needed (see `.env.example`). Use `localhost` (or HTTPS) so the browser allows the microphone.
 
 ## Run without Docker
 

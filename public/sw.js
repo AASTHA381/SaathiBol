@@ -1,6 +1,6 @@
 // Minimal offline shell: network first, fall back to the cache. Saved cases
 // live in localStorage, so they never depend on the network.
-const CACHE = 'saathibol-shell-v9'
+const CACHE = 'saathibol-shell-v10'
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -28,7 +28,8 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   const req = e.request
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return
+  const url = new URL(req.url)
+  if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return
   e.respondWith(
     fetch(req)
       .then((res) => {

@@ -149,7 +149,7 @@ export default function Dashboard({ cases, vaccines = {}, online, sync, privateM
       </div>
 
       <div className="dash-actions">
-        <button onClick={sync.syncNow} disabled={!online || sync.pending === 0 || sync.syncing}>
+        <button onClick={sync.syncNow} disabled={!online || sync.syncing}>
           {sync.syncing ? 'Syncing…' : `Sync now${sync.pending ? ` (${sync.pending})` : ''}`}
         </button>
         <button onClick={exportCsv} disabled={filtered.length === 0}>⬇️ Export CSV</button>
