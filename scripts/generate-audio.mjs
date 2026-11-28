@@ -23,6 +23,7 @@ import {
   mk,
 } from '../src/lib/phrases.js'
 import { SYMPTOMS, SYMPTOM_IDS } from '../src/lib/symptoms.js'
+import { NIS_VACCINES } from '../src/lib/vaccines.js'
 
 const OUT = new URL('../public/audio/', import.meta.url).pathname
 mkdirSync(OUT, { recursive: true })
@@ -36,7 +37,7 @@ const commonAges = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 22, 24, 25, 26, 28, 3
 const infantMonths = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((ageMonths) => agePhrase({ age: 0, ageMonths }))
 const durations = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14].map((d) => durationPhrase(d))
 const symptomPhrases = SYMPTOM_IDS.map((id) => mk(SYMPTOMS[id].hi, SYMPTOMS[id].rom, SYMPTOMS[id].en))
-// Map Latin names to Devanagari when recording with Hindi voice Lekha so she pronounces them naturally.
+// Map Latin names & UP villages to Devanagari when recording with Hindi voice Lekha so she pronounces them naturally.
 const NAME_PAIRS = [
   ['Sunita Devi', 'सुनीता देवी'],
   ['Ramesh Kumar', 'रमेश कुमार'],
@@ -49,7 +50,20 @@ const NAME_PAIRS = [
   ['Gudiya', 'गुड़िया'],
   ['Rekha', 'रेखा'],
   ['Mohan', 'मोहन'],
+  ['Biswan', 'बिसवां'],
+  ['Sidhauli', 'सिधौली'],
+  ['Mahmudabad', 'महमूदाबाद'],
+  ['Sitapur', 'सीतापुर'],
+  ['Rampur', 'रामपुर'],
+  ['Devpur', 'देवपुर'],
+  ['Sonpur', 'सोनपुर'],
+  ['Barabanki', 'बाराबंकी'],
+  ['Dewasharif', 'देवा शरीफ़'],
+  ['Mohanlalganj', 'मोहनलालगंज'],
+  ['Malihabad', 'मलिहाबाद'],
+  ['Safipur', 'सफीपुर'],
 ]
+const vaccinePhrases = NIS_VACCINES.map((v) => mk(v.hi, v.en, v.en))
 
 const phrases = [
   ...Object.values(P),
@@ -65,6 +79,7 @@ const phrases = [
   ...infantMonths,
   ...durations,
   ...symptomPhrases,
+  ...vaccinePhrases,
 ]
 const items = []
 for (const p of phrases) {
