@@ -1,12 +1,12 @@
 import { LEVEL_ORDER } from './triage.js'
 import { SAMPLES, SEED_EXTRA, simulate } from './demo.js'
-import { DEMO_PHOTOS } from './demoPhotos.js'
+import { DEMO_AVATARS, DEMO_PHOTOS } from './demoPhotos.js'
 import { patientVaccineKey } from './vaccines.js'
 
 // Only the *text* of a visit is stored (never audio).
 const KEY = 'saathibol.cases.v1'
 const VAX_KEY = 'saathibol.vaccines.v1'
-const SEEDED_KEY = 'saathibol.seeded.v4'
+const SEEDED_KEY = 'saathibol.seeded.v5'
 const EVENT = 'saathibol:cases'
 const VAX_EVENT = 'saathibol:vaccines'
 
@@ -125,18 +125,22 @@ export function seedDemoCases({ force = false } = {}) {
     ...SAMPLES.map((sample, i) => ({
       script: sample.script,
       at: now - (i + 1) * 17 * 60 * 1000,
+      avatar: DEMO_AVATARS[sample.id] ?? null,
       photo: sample.id === 'sunita' ? { ...DEMO_PHOTOS.pallor, capturedAt: new Date(now - 17 * 60 * 1000).toISOString() } : null,
     })),
     ...SEED_EXTRA.map((x, i) => ({
       script: x.script,
       at: now - x.hoursAgo * 3600 * 1000,
+      avatar: x.avatarKey ? DEMO_AVATARS[x.avatarKey] : null,
       photo: i === 0 ? { ...DEMO_PHOTOS.rash, capturedAt: new Date(now - x.hoursAgo * 3600 * 1000).toISOString() } : null,
     })),
   ]
   const seeds = specs
-    .map(({ script, at, photo }) => {
+    .map(({ script, at, avatar, photo }) => {
       const finished = simulate(script)
-      return finished && { ...buildCase({ ...finished, source: 'demo', photo }), createdAt: new Date(at).toISOString(), synced: true, demo: true }
+      if (!finished) return null
+      const patient = avatar ? { ...finished.patient, avatar } : finished.patient
+      return { ...buildCase({ ...finished, patient, source: 'demo', photo }), createdAt: new Date(at).toISOString(), synced: true, demo: true }
     })
     .filter(Boolean)
   write([...read().filter((c) => !c.demo), ...seeds])

@@ -304,3 +304,15 @@ h2, h3 { margin: 0; }
 .pq-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .pq-actions .pill { padding: 8px 12px; font-size: 0.85rem; }
 .pq-note input { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 0.9rem; }
+
+/* Returning-patient disambiguation card */
+.disambig { border: 2px solid #7a5af8; background: #faf9ff; display: flex; flex-direction: column; gap: 10px; }
+.disambig-head { display: flex; justify-content: space-between; align-items: center; font-weight: 800; color: #5925dc; font-size: 1rem; }
+.disambig-count { background: #ebe9fe; padding: 3px 10px; border-radius: 99px; font-size: 0.85rem; }
+.disambig-img { width: 100%; max-height: 190px; object-fit: cover; border-radius: 14px; border: 1px solid #d9d6fe; }
+.disambig-avatar-fallback { height: 110px; display: grid; place-items: center; font-size: 3.5rem; background: #f4f3ff; border-radius: 14px; }
+.disambig-info { display: flex; flex-direction: column; gap: 6px; }
+.disambig-name { font-size: 1.4rem; font-weight: 800; }
+.disambig-meta { font-size: 1rem; color: var(--muted); font-weight: 600; }
+.disambig-last { display: flex; align-items: center; gap: 8px; font-size: 0.92rem; }
+.disambig .yesno button { height: 64px; font-size: 1.15rem; }

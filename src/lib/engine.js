@@ -9,7 +9,8 @@ import {
   parseTempAnswer,
   parseVillageAnswer,
 } from './extract.js'
-import { P, QUESTIONS, YES_NO_KEYS, confirmPhrase, verifyPhrase } from './phrases.js'
+import { findMatchingPatients } from './patients.js'
+import { P, QUESTIONS, YES_NO_KEYS, confirmPhrase, returningFollowUpPhrase, returningMatchPhrase, verifyPhrase } from './phrases.js'
 import { detectLangSwitch, normalize, parseYesNo } from './text.js'
 import { scanSensitive } from './sensitive.js'
 import { triage } from './triage.js'
@@ -32,6 +33,8 @@ export function emptyPatient() {
     village: null,
     private: false,
     sex: null,
+    avatar: null,
+    returning: false,
     symptoms: [],
     denied: [],
     durationDays: null,
@@ -115,7 +118,7 @@ function chooseAlternative(s, u) {
   return { ...u, text: best.text, confidence: best.confidence ?? u.confidence }
 }
 
-export function step(s0, u0) {
+export function step(s0, u0, { cases = [] } = {}) {
   let s = s0
   let u = chooseAlternative(s, u0)
   if (isUnclear(u)) return unclear(s)
@@ -135,7 +138,11 @@ export function step(s0, u0) {
 
   switch (s.current.kind) {
     case 'capture':
-      return onCapture(s, u)
+      return onCapture(s, u, cases)
+    case 'disambiguate':
+      return onDisambiguate(s, u)
+    case 'returning_update':
+      return onReturningUpdate(s, u)
     case 'confirm':
       return onConfirm(s, u)
     case 'verify':
@@ -193,13 +200,98 @@ export function previewPatient(s, interimText) {
   return merge(base, ex, { confidence: 1 }, { override: s.current.kind === 'capture' && s.corrections > 0 }).patient
 }
 
-// ---- capture / confirm / verify --------------------------------------------
+// ---- capture / returning disambiguation / confirm / verify ------------------
 
-function onCapture(s, u) {
+const IMPROVED_RE = /\b(?:thik|theek|behtar|aram|aaram|better|fine|improved|normal|ok|okay)\b|ठीक|बेहतर|आराम|सुधार|कम\s*हो\s*गया/u
+const SAME_RE = /\b(?:vahi|wahi|same|badla\s*nahi|unchanged)\b|वही|बदला\s*नहीं|वैसा\s*ही/u
+
+function onCapture(s, u, cases = []) {
   const ex = extract(u.text)
   if (!hasAnyField(ex) && !s.patient.private) return unclear(s)
+
+  // If the ASHA mentions a known patient's name (even just "Geeta, Rampur gaon"),
+  // offer returning-patient confirmation & disambiguation instead of starting from scratch.
+  if (ex.name && !s.patient.returning && cases.length > 0 && s.corrections === 0) {
+    const candidates = findMatchingPatients(cases, ex)
+    if (candidates.length > 0) {
+      const next = {
+        ...s,
+        unclear: 0,
+        transcript: [...s.transcript, u.text],
+        current: { kind: 'disambiguate', candidates, index: 0, pendingEx: ex, pendingU: u },
+      }
+      return out(next, [returningMatchPhrase(candidates[0])], 'yesno')
+    }
+  }
+
   s = merge({ ...s, unclear: 0, transcript: [...s.transcript, u.text] }, ex, u)
   return afterCapture(s)
+}
+
+function onDisambiguate(s, u) {
+  const { candidates, index, pendingEx, pendingU } = s.current
+  const yn = parseYesNo(u.text)
+  if (!yn) return unclear(s, P.yesNo)
+  s = { ...s, unclear: 0, transcript: [...s.transcript, u.text] }
+
+  if (yn === 'yes') {
+    const cand = candidates[index]
+    const prefilled = {
+      ...s.patient,
+      name: cand.name,
+      village: cand.village ?? pendingEx.village ?? s.patient.village,
+      age: cand.age ?? pendingEx.age ?? s.patient.age,
+      ageMonths: cand.ageMonths ?? pendingEx.ageMonths ?? s.patient.ageMonths,
+      sex: cand.sex ?? pendingEx.sex ?? s.patient.sex,
+      pregnant: cand.pregnant ?? pendingEx.pregnant ?? s.patient.pregnant,
+      avatar: cand.avatar ?? null,
+      returning: true,
+    }
+    let next = { ...s, patient: prefilled, uncertain: [], verified: ['name', 'age'] }
+    // If today's symptoms were already spoken in the opening sentence, confirm directly.
+    if (pendingEx.symptoms.length > 0 || pendingEx.denied.length > 0) {
+      next = merge(next, { ...pendingEx, name: null, age: null }, pendingU)
+      return askConfirm(next)
+    }
+    return out({ ...next, current: { kind: 'returning_update', candidate: cand } }, [returningFollowUpPhrase(cand)], 'free')
+  }
+
+  // User said "no": show the next matching candidate if one exists (e.g. the 2nd Geeta in Rampur).
+  if (index + 1 < candidates.length) {
+    const nextIdx = index + 1
+    return out({ ...s, current: { kind: 'disambiguate', candidates, index: nextIdx, pendingEx, pendingU } }, [returningMatchPhrase(candidates[nextIdx])], 'yesno')
+  }
+
+  // None of the candidates matched -> treat as a new patient.
+  const merged = merge(s, pendingEx, pendingU)
+  if (merged.patient.symptoms.length > 0 || merged.patient.age != null) {
+    return afterCapture(merged)
+  }
+  return out({ ...merged, current: { kind: 'capture' }, corrections: merged.corrections + 1 }, [P.returningNewPatient], 'free')
+}
+
+function onReturningUpdate(s, u) {
+  const { candidate } = s.current
+  const ex = extract(u.text)
+  const norm = normalize(u.text)
+  s = { ...s, unclear: 0, transcript: [...s.transcript, u.text] }
+
+  if (ex.symptoms.length > 0 || ex.denied.length > 0 || ex.durationDays != null || ex.pregnant != null || ex.tempLevel) {
+    const merged = merge(s, { ...ex, name: null, age: null }, u, { override: true })
+    return askConfirm({ ...merged, uncertain: [] })
+  }
+
+  if (SAME_RE.test(norm)) {
+    const prevSyms = candidate.lastVisit?.patient?.symptoms || []
+    const p = { ...s.patient, symptoms: uniq([...s.patient.symptoms, ...prevSyms]) }
+    return askConfirm({ ...s, patient: p, uncertain: [] })
+  }
+
+  if (IMPROVED_RE.test(norm) || parseYesNo(u.text) === 'no') {
+    return finish(s)
+  }
+
+  return { s, say: [P.askAgain, P.returningAskChange], expect: 'free' }
 }
 
 function afterCapture(s) {

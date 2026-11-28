@@ -52,7 +52,8 @@ export const NOISE_TEST = {
 // Extra seeded cases so the dashboard's outbreak radar has something to show:
 // three diarrhoea / vomiting cases in one village within the last 72 hours.
 export const SEED_EXTRA = [
-  { hoursAgo: 5, script: [u('Geeta, Rampur gaon, 4 saal, kal se dast aur ulti'), u('haan'), u('nahi'), u('nahi')] },
+  { hoursAgo: 5, avatarKey: 'geetaChild', script: [u('Geeta, Rampur gaon, 4 saal, kal se dast aur ulti'), u('haan'), u('nahi'), u('nahi')] },
+  { hoursAgo: 96, avatarKey: 'geetaAdult', script: [u('Geeta, Rampur gaon, 26 saal, garbhvati, sir dard'), u('haan'), u('nahi'), u('nahi')] },
   { hoursAgo: 20, script: [u('Pinky Kumari, Rampur gaon, 7 saal, do din se dast'), u('haan'), u('nahi'), u('nahi')] },
   { hoursAgo: 31, script: [u('Raju, Rampur gaon, 30 saal, kal se dast aur ulti'), u('haan'), u('nahi'), u('nahi')] },
 ]

@@ -1,3 +1,4 @@
+import DisambiguateCard from '../components/DisambiguateCard.jsx'
 import PatientCard from '../components/PatientCard.jsx'
 import PhotoCapture from '../components/PhotoCapture.jsx'
 import ResultCard from '../components/ResultCard.jsx'
@@ -84,11 +85,15 @@ export default function Visit({ settings, setSettings, headphones, online, cases
           <div className={`transcript ${saathi.transcript ? 'has' : ''}`} aria-live="polite">
             {saathi.transcript ? <>“{saathi.transcript}”</> : <span>{running ? '…' : t('आपकी बात यहाँ दिखेगी', 'What you say will appear here')}</span>}
           </div>
-          {showYesNo && (
-            <div className="yesno">
-              <button className="yes" onClick={() => saathi.tapAnswer(true)}>{t('हाँ', 'Yes')}</button>
-              <button className="no" onClick={() => saathi.tapAnswer(false)}>{t('नहीं', 'No')}</button>
-            </div>
+          {saathi.disambiguate ? (
+            <DisambiguateCard info={saathi.disambiguate} lang={lang} onAnswer={saathi.tapAnswer} />
+          ) : (
+            showYesNo && (
+              <div className="yesno">
+                <button className="yes" onClick={() => saathi.tapAnswer(true)}>{t('हाँ', 'Yes')}</button>
+                <button className="no" onClick={() => saathi.tapAnswer(false)}>{t('नहीं', 'No')}</button>
+              </div>
+            )
           )}
         </>
       )}

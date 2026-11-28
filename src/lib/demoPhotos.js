@@ -11,6 +11,14 @@ const svg = (bg, fg, icon, title, subtitle) =>
       `</svg>`,
   )
 
+export const DEMO_AVATARS = {
+  geetaChild: svg('#e0f2fe', '#075985', '👧🏽', 'Geeta (4 yrs)', 'Rampur · Child'),
+  geetaAdult: svg('#fce7f3', '#9d174d', '🤰🏽', 'Geeta (26 yrs)', 'Rampur · Pregnant'),
+  sunita: svg('#fef3f2', '#912018', '👩🏽', 'Sunita Devi (28 yrs)', 'Rampur'),
+  ramesh: svg('#fffaeb', '#7a2e0e', '👨🏽', 'Ramesh Kumar (45 yrs)', 'Rampur'),
+  meena: svg('#ecfdf3', '#067647', '👩🏽', 'Meena Devi (35 yrs)', 'Devpur'),
+}
+
 export const DEMO_PHOTOS = {
   pallor: {
     dataUrl: svg('#fef3f2', '#912018', '🖐️', 'Pale Palm (Demo Sample)', 'Check for anaemia / pallor'),

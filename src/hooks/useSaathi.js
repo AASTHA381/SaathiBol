@@ -3,7 +3,7 @@ import { SAMPLES } from '../lib/demo.js'
 import { backToCapture, emptyPatient, fromPicker, newSession, pickerNow, previewPatient, start, step } from '../lib/engine.js'
 import { P, pick } from '../lib/phrases.js'
 import { scanSensitive } from '../lib/sensitive.js'
-import { buildCase, loadVaccines, saveCase } from '../lib/storage.js'
+import { buildCase, loadCases, loadVaccines, saveCase } from '../lib/storage.js'
 import { ageInMonths, evaluateVaccines, patientVaccineKey } from '../lib/vaccines.js'
 import { createAdapter, realSpeechSupported } from '../speech/index.js'
 import { MicMeter } from '../speech/micMeter.js'
@@ -28,6 +28,7 @@ export function useSaathi({ ptt, privateMode, headphonesOk, online }) {
   const [demoActive, setDemoActive] = useState(false)
   const [voice, setVoice] = useState(getTtsStatus)
   const [photo, setPhotoState] = useState(null)
+  const [disambiguate, setDisambiguate] = useState(null)
 
   const sessionRef = useRef(newSession('hi'))
   const photoRef = useRef(null)
@@ -68,6 +69,15 @@ export function useSaathi({ ptt, privateMode, headphonesOk, online }) {
   const syncSession = (s) => {
     sessionRef.current = s
     setLangState(s.lang)
+    if (s.current.kind === 'disambiguate') {
+      setDisambiguate({
+        candidate: s.current.candidates[s.current.index],
+        index: s.current.index,
+        total: s.current.candidates.length,
+      })
+    } else {
+      setDisambiguate(null)
+    }
   }
 
   // ---- speaking ---------------------------------------------------------------
@@ -260,7 +270,7 @@ export function useSaathi({ ptt, privateMode, headphonesOk, online }) {
       }
 
       setTranscript(scanSensitive(u.text || '').text)
-      o = handleOut(step(sessionRef.current, u))
+      o = handleOut(step(sessionRef.current, u, { cases: loadCases() }))
     }
   }
 
@@ -409,6 +419,7 @@ export function useSaathi({ ptt, privateMode, headphonesOk, online }) {
     setNotice(null)
     setPicker(false)
     setPhoto(null)
+    setDisambiguate(null)
     setSay([P.greeting])
     lastSayRef.current = [P.greeting]
   }
@@ -434,6 +445,7 @@ export function useSaathi({ ptt, privateMode, headphonesOk, online }) {
     voice,
     photo,
     setPhoto,
+    disambiguate,
     testVoice,
     meter,
     begin: () => begin(),

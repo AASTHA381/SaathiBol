@@ -55,6 +55,49 @@ export const READBACK_WORDS = {
   privateMatter: mk('एक निजी बात', 'ek nijee baat', 'a private matter'),
   nameLabel: mk('नाम', 'Naam', 'Name'),
   ageLabel: mk('उम्र', 'Umar', 'Age'),
+  lastTime: mk('पिछली बार', 'Pichhli baar', 'Last time'),
+}
+
+export function returningMatchPhrase(cand) {
+  const age = agePhrase(cand)
+  const parts = []
+  if (cand.name) parts.push(mk(cand.name, cand.name, cand.name))
+  if (age) parts.push(age)
+  if (cand.pregnant) parts.push(READBACK_WORDS.pregnant)
+  parts.push(P.returningConfirmPrompt)
+  const hiDesc = [age?.hi, cand.pregnant ? 'गर्भवती' : null, cand.name].filter(Boolean).join(', ')
+  const romDesc = [age?.rom, cand.pregnant ? 'garbhvati' : null, cand.name].filter(Boolean).join(', ')
+  const enDesc = [cand.name, age?.en, cand.pregnant ? 'pregnant' : null].filter(Boolean).join(', ')
+  return {
+    ...mk(
+      `क्या आप ${hiDesc} के बारे में बात कर रही हैं?`,
+      `Kya aap ${romDesc} ke baare mein baat kar rahi hain?`,
+      `Are you talking about ${enDesc}?`,
+    ),
+    parts,
+  }
+}
+
+export function returningFollowUpPhrase(cand) {
+  const syms = cand.lastVisit?.patient?.symptoms || []
+  const sym = symptomList(syms, 2)
+  const audioParts = []
+  if (sym) {
+    audioParts.push(READBACK_WORDS.lastTime)
+    for (const id of syms.slice(0, 2)) {
+      audioParts.push(mk(symptomLabel(id, 'hi'), symptomLabel(id, 'rom'), symptomLabel(id, 'en')))
+    }
+  }
+  audioParts.push(P.returningAskChange)
+  if (!sym) return P.returningAskChange
+  return {
+    ...mk(
+      `पिछली बार ${sym.hi} थी। आज हालत बदली है, या कोई नई तकलीफ़ है?`,
+      `Pichhli baar ${sym.rom} thi. Aaj haalat badli hai, ya koi nayi takleef hai?`,
+      `Last time there was ${sym.en}. Has anything changed today, or any new symptom?`,
+    ),
+    parts: audioParts,
+  }
 }
 
 export function confirmPhrase(p) {
@@ -157,6 +200,9 @@ export const P = {
   vaccineOverdue: mk('इस बच्चे के कुछ टीके देरी से बाकी हैं।', 'Is bachche ke kuch teeke deri se baaki hain.', 'This child has overdue vaccines.'),
   vaccineDue: mk('इस बच्चे का टीका अभी लगना है।', 'Is bachche ka teeka abhi lagna hai.', 'This child has a vaccine due now.'),
   vaccineAllDone: mk('इस उम्र के सभी टीके लग चुके हैं।', 'Is umar ke sabhi teeke lag chuke hain.', 'All vaccines for this age are done.'),
+  returningConfirmPrompt: mk('क्या यही मरीज़ हैं?', 'Kya yahi mareez hain?', 'Is this the same patient?'),
+  returningAskChange: mk('आज हालत बदली है, या कोई नई तकलीफ़ है?', 'Aaj haalat badli hai, ya koi nayi takleef hai?', 'Has the condition changed today, or any new symptom?'),
+  returningNewPatient: mk('ठीक है, नया मरीज़। उम्र और तकलीफ़ बताइए।', 'Theek hai, naya mareez. Umar aur takleef bataiye.', 'Okay, new patient. Please tell me the age and symptoms.'),
 }
 
 export const DISCLAIMER = mk('डेमो है, चिकित्सा सलाह नहीं।', 'Demo hai, medical salah nahi.', 'Demo only, not medical advice')
