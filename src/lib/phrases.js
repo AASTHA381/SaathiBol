@@ -209,6 +209,12 @@ export const P = {
   briefingClear: mk('आज सब सामान्य है। नया मरीज़ देखने के लिए माइक दबाइए।', 'Aaj sab saamanya hai. Naya mareez dekhne ke liye mic dabaiye.', 'Everything looks calm today. Tap the mic for your next visit.'),
   briefingAskFollowup: mk('कुछ और पूछना है दीदी? बोलकर पूछिए।', 'Kuch aur poochna hai Didi? Bolkar poochiye.', 'Any follow-up question Didi? Please ask.'),
   briefingDone: mk('ठीक है दीदी। नया मरीज़ देखने के लिए माइक दबाइए।', 'Theek hai Didi. Naya mareez dekhne ke liye mic dabaiye.', 'Okay Didi. Tap the mic when ready for a patient.'),
+  briefingKidVaxDue: mk('के टीके बाकी हैं।', 'ke teeke baaki hain.', 'has overdue vaccines.'),
+  briefingNoVaxDue: mk('अभी किसी बच्चे का टीका बाकी नहीं है।', 'Abhi kisi bachche ka teeka baaki nahi hai.', 'No children currently have overdue vaccines.'),
+  briefingUrgentPrefix: mk('अर्जेंट केस हैं।', 'Urgent case hain.', 'Urgent cases are.'),
+  briefingNoUrgent: mk('अभी कोई अर्जेंट केस नहीं है।', 'Abhi koi urgent case nahi hai.', 'There are no urgent cases right now.'),
+  briefingNoOutbreak: mk('अभी किसी गाँव में बीमारी का फैलाव नहीं है।', 'Abhi kisi gaon mein bimari ka failav nahi hai.', 'No village outbreak clusters right now.'),
+  briefingUnknown: mk('यह जानकारी मेरे पास नहीं है दीदी। आप टीके, अर्जेंट केस, या ओआरएस के बारे में पूछ सकती हैं।', 'Yeh jankari mere paas nahi hai Didi. Aap teeke, urgent case, ya ORS ke baare mein pooch sakti hain.', 'I do not have that information Didi. You can ask about vaccines, urgent cases, or ORS.'),
 }
 
 export const DISCLAIMER = mk('डेमो है, चिकित्सा सलाह नहीं।', 'Demo hai, medical salah nahi.', 'Demo only, not medical advice')

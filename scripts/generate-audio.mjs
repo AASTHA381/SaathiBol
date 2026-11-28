@@ -36,7 +36,7 @@ const commonAges = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 22, 24, 25, 26, 28, 3
 const infantMonths = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((ageMonths) => agePhrase({ age: 0, ageMonths }))
 const durations = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14].map((d) => durationPhrase(d))
 const symptomPhrases = SYMPTOM_IDS.map((id) => mk(SYMPTOMS[id].hi, SYMPTOMS[id].rom, SYMPTOMS[id].en))
-const demoNames = ['Sunita Devi', 'रमेश कुमार', 'Meena Devi', 'Geeta', 'Pinky Kumari', 'Raju'].map((n) => mk(n, n, n))
+const demoNames = ['Sunita Devi', 'रमेश कुमार', 'Meena Devi', 'Geeta', 'Pinky Kumari', 'Raju', 'Suresh', 'Kiran Devi'].map((n) => mk(n, n, n))
 
 const phrases = [
   ...Object.values(P),
