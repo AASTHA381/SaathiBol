@@ -6,6 +6,7 @@ loadClipManifest()
 
 // Chrome drops an utterance's events (and sometimes its audio) if the object is garbage-collected mid-speech.
 const alive = new Set()
+let speechGen = 0
 
 export const ttsAvailable = () => Boolean(synth)
 
@@ -44,11 +45,15 @@ function loadVoices() {
 const matches = (v, loc) => v.lang.replace('_', '-').toLowerCase().startsWith(loc.toLowerCase())
 const LOCALES = { hi: ['hi-IN', 'hi'], en: ['en-IN', 'en-GB', 'en-US', 'en'] }
 
-export async function pickVoice(lang) {
+export async function pickVoice(lang, { exclude = [] } = {}) {
   const voices = await loadVoices()
-  for (const loc of LOCALES[lang]) {
-    const v = voices.find((x) => matches(x, loc))
-    if (v) return v
+  const allowed = voices.filter((v) => !exclude.includes(v.name))
+  // Prefer local voices first (Google remote voices can stall silently in Chrome).
+  for (const localOnly of [true, false]) {
+    for (const loc of LOCALES[lang]) {
+      const v = allowed.find((x) => matches(x, loc) && (!localOnly || x.localService))
+      if (v) return v
+    }
   }
   return null
 }
@@ -61,35 +66,78 @@ export async function checkVoices() {
   setStatus({ mode: hindi || voices.length === 0 ? 'hi' : 'fallback', voiceName: hindi?.name || '' })
 }
 
-// Call this synchronously inside a tap handler. Some browsers (notably Safari)
-// only allow audio that was unlocked by a user gesture.
+// Call this synchronously inside a tap handler. Only primes the <audio> element;
+// queuing a dummy '.' into speechSynthesis wedges Chrome's queue on macOS.
 export function primeTts() {
   primeAudio()
-  if (!synth) return
-  try {
-    if (synth.speaking || synth.pending) synth.cancel()
-    const u = new SpeechSynthesisUtterance('.')
-    u.volume = 0
-    alive.add(u)
-    u.onend = u.onerror = () => alive.delete(u)
-    synth.speak(u)
-  } catch {
-    /* ignore */
-  }
 }
 
 export function cancelSpeech() {
+  speechGen++
   stopClip()
   if (synth && (synth.speaking || synth.pending)) synth.cancel()
+}
+
+const delay = (ms) => new Promise((r) => setTimeout(r, ms))
+
+// Speaks one utterance via speechSynthesis. Resolves true if it actually started
+// speaking, false if it stalled or errored before starting.
+async function speakUtterance(text, { locale, voice, rate }) {
+  if (!synth || !text) return false
+  if (synth.speaking || synth.pending) {
+    synth.cancel()
+    // Chrome drops the next speak() if called in the same tick as cancel().
+    await delay(60)
+  }
+  return new Promise((resolve) => {
+    const u = new SpeechSynthesisUtterance(text)
+    u.lang = locale
+    if (voice) u.voice = voice
+    u.rate = rate
+    u.pitch = 1
+    u.volume = 1
+    alive.add(u)
+    let started = false
+    let settled = false
+    const finish = (ok) => {
+      if (settled) return
+      settled = true
+      alive.delete(u)
+      clearTimeout(timeout)
+      clearTimeout(stallTimer)
+      resolve(ok)
+    }
+    const stallTimer = setTimeout(() => {
+      if (!started) {
+        try { synth.cancel() } catch { /* ignore */ }
+        finish(false)
+      }
+    }, 1800)
+    const timeout = setTimeout(() => finish(started), 3500 + text.length * 130)
+    u.onstart = () => {
+      started = true
+      setStatus({ blocked: false })
+    }
+    u.onend = () => finish(true)
+    u.onerror = () => finish(started)
+    try {
+      synth.resume()
+      synth.speak(u)
+    } catch {
+      finish(false)
+    }
+  })
 }
 
 // Speaks one phrase { hi, rom, en }. Resolves when it has been spoken (or after
 // a safety timeout, since some browsers never fire `end`). Never rejects.
 export async function speakText(phrase, { lang = 'hi', rate = 0.9 } = {}) {
   if (!phrase) return
+  const gen = ++speechGen
   // Fixed sentences have a recorded clip: it plays on any browser, with or without a Hindi voice.
   const clipText = lang === 'en' ? phrase.en : phrase.hi
   await loadClipManifest()
+  if (gen !== speechGen) return
   if (hasClip(lang, clipText)) {
     const r = await playClip(lang, clipText)
     if (r === 'ok') {
@@ -97,7 +145,8 @@ export async function speakText(phrase, { lang = 'hi', rate = 0.9 } = {}) {
       return
     }
   }
-  if (!synth) return
+  if (!synth || gen !== speechGen) return
+
   let text = clipText
   let locale = lang === 'en' ? 'en-IN' : 'hi-IN'
   let voice = await pickVoice(lang)
@@ -110,37 +159,20 @@ export async function speakText(phrase, { lang = 'hi', rate = 0.9 } = {}) {
       locale = voice?.lang || 'en-IN'
     }
   }
-  if (!text) return
-  return new Promise((resolve) => {
-    const u = new SpeechSynthesisUtterance(text)
-    u.lang = locale
-    if (voice) u.voice = voice
-    u.rate = rate
-    u.pitch = 1
-    u.volume = 1
-    alive.add(u)
-    let started = false
-    const blockedTimer = setTimeout(() => {
-      if (!started) setStatus({ blocked: true })
-    }, 2200)
-    const timeout = setTimeout(finish, 3500 + text.length * 130)
-    function finish() {
-      alive.delete(u)
-      clearTimeout(timeout)
-      clearTimeout(blockedTimer)
-      resolve()
-    }
-    u.onstart = () => {
-      started = true
-      setStatus({ blocked: false })
-    }
-    u.onend = finish
-    u.onerror = finish
-    try {
-      synth.resume()
-      synth.speak(u)
-    } catch {
-      finish()
-    }
-  })
+  if (!text || gen !== speechGen) return
+
+  const ok = await speakUtterance(text, { locale, voice, rate })
+  if (ok || gen !== speechGen) return
+
+  // First voice stalled: try another voice once (a different Hindi voice, or English fallback).
+  const altVoice =
+    (voice && (await pickVoice(lang, { exclude: [voice.name] }))) ||
+    (lang === 'hi' ? await pickVoice('en') : null)
+  if (altVoice && gen === speechGen) {
+    const altText = lang === 'hi' && !matches(altVoice, 'hi') ? phrase.rom || phrase.en : text
+    const altOk = await speakUtterance(altText, { locale: altVoice.lang || locale, voice: altVoice, rate })
+    if (altOk || gen !== speechGen) return
+  }
+
+  if (gen === speechGen) setStatus({ blocked: true })
 }
