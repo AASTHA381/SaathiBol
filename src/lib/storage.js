@@ -7,7 +7,7 @@ import { patientVaccineKey } from './vaccines.js'
 // Only the *text* of a visit is stored (never audio).
 const KEY = 'saathibol.cases.v1'
 const VAX_KEY = 'saathibol.vaccines.v1'
-const SEEDED_KEY = 'saathibol.seeded.v9'
+const SEEDED_KEY = 'saathibol.seeded.v10'
 const EVENT = 'saathibol:cases'
 const VAX_EVENT = 'saathibol:vaccines'
 
@@ -194,7 +194,12 @@ export function seedDemoCases({ force = false } = {}) {
       at: now - x.hoursAgo * 3600 * 1000,
       avatar: x.avatarKey ? DEMO_AVATARS[x.avatarKey] : null,
       householdId: i === 0 ? 'Devi Household (Biswan, UP)' : i === 2 ? 'Kumari Household (Biswan, UP)' : null,
-      photo: i === 0 ? { ...DEMO_PHOTOS.rash, capturedAt: new Date(now - x.hoursAgo * 3600 * 1000).toISOString() } : null,
+      photo:
+        i === 0
+          ? { ...DEMO_PHOTOS.rash, capturedAt: new Date(now - x.hoursAgo * 3600 * 1000).toISOString() }
+          : i === 1
+            ? { ...DEMO_PHOTOS.swelling, capturedAt: new Date(now - x.hoursAgo * 3600 * 1000).toISOString() }
+            : null,
     })),
   ]
   const seeds = specs

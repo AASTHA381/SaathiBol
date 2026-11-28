@@ -20,6 +20,17 @@ function ago(iso) {
   return h < 24 ? `${h} h ago` : `${Math.round(h / 24)} d ago`
 }
 
+const resolveAvatar = (p) => {
+  const a = p?.avatar || ''
+  if (!a || !a.startsWith('data:image/svg+xml')) return a
+  if (a.includes('Sunita')) return '/photos/p-sunita.jpg'
+  if (a.includes('Ramesh')) return '/photos/p-ramesh.jpg'
+  if (a.includes('Meena')) return '/photos/p-meena.jpg'
+  if (a.includes('4%20yrs')) return '/photos/p-geeta-child.jpg'
+  if (a.includes('26%20yrs')) return '/photos/p-geeta-adult.jpg'
+  return a
+}
+
 function CaseCard({ c, privateMode, vaccines = {}, onOpenTimeline, onPreview }) {
   const [open, setOpen] = useState(false)
   const p = c.patient
@@ -30,17 +41,23 @@ function CaseCard({ c, privateMode, vaccines = {}, onOpenTimeline, onPreview }) 
   const vaxKey = patientVaccineKey(p)
   const vax = months != null ? evaluateVaccines(months, (vaxKey && vaccines[vaxKey]) || []) : null
   const displayName = p.name ? (privateMode || p.private ? maskName(p.name) : p.name) : 'Unnamed patient'
+  const avatarSrc = resolveAvatar(p)
+  const symptomSrc = c.photo?.dataUrl?.includes('Pale%20Palm')
+    ? '/photos/pale-palm.jpg'
+    : c.photo?.dataUrl?.includes('Skin%20Rash')
+      ? '/photos/skin-rash.jpg'
+      : c.photo?.dataUrl
   return (
     <li className={`case ${c.level}`}>
       <div className="case-top-row">
-        {p.avatar && !p.private && (
+        {avatarSrc && !p.private && (
           <button
             type="button"
             className="case-avatar-btn"
-            onClick={() => onPreview?.({ src: p.avatar, caption: `${displayName}${p.village ? ` · ${p.village}` : ''}` })}
+            onClick={() => onPreview?.({ src: avatarSrc, caption: `${displayName}${p.village ? ` · ${p.village}` : ''}` })}
             aria-label={`View photo of ${displayName}`}
           >
-            <img className="case-avatar" src={p.avatar} alt={displayName} />
+            <img className="case-avatar" src={avatarSrc} alt={displayName} />
           </button>
         )}
         <button className="case-head" onClick={() => setOpen(!open)} aria-expanded={open}>
@@ -57,7 +74,15 @@ function CaseCard({ c, privateMode, vaccines = {}, onOpenTimeline, onPreview }) 
         ))}
         {dur && <span className="chip soft">⏱ {dur.en.replace(/^for /, '')}</span>}
         {vax && vax.overdue.length > 0 && <span className="chip vax-overdue">💉 {vax.overdue.length} overdue</span>}
-        {c.photo && !p.private && <span className="chip soft">📷 {c.photo.status === 'pending' ? 'photo pending' : c.photo.status}</span>}
+        {c.photo && !p.private && (
+          <button
+            type="button"
+            className="chip soft chip-photo-btn"
+            onClick={() => onPreview?.({ src: symptomSrc, caption: `${displayName} · ${c.photo.label || 'Symptom photo'}` })}
+          >
+            📷 {c.photo.label || 'symptom photo'}
+          </button>
+        )}
       </div>
       <div className="case-foot">
         <span className={c.synced ? 'sync ok' : 'sync wait'}>{c.synced ? '✓ Synced' : '⏳ Waiting to sync'}</span>
