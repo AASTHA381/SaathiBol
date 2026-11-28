@@ -7,7 +7,7 @@ import { patientVaccineKey } from './vaccines.js'
 // Only the *text* of a visit is stored (never audio).
 const KEY = 'saathibol.cases.v1'
 const VAX_KEY = 'saathibol.vaccines.v1'
-const SEEDED_KEY = 'saathibol.seeded.v8'
+const SEEDED_KEY = 'saathibol.seeded.v9'
 const EVENT = 'saathibol:cases'
 const VAX_EVENT = 'saathibol:vaccines'
 
@@ -190,11 +190,17 @@ export function seedDemoCases({ force = false } = {}) {
     })
     .filter(Boolean)
   write([...read().filter((c) => !c.demo), ...seeds])
-  // Seed birth vaccines for demo child Geeta (4y, Biswan, UP) so both Done and Overdue show up.
+  // Seed routine infant/1-year vaccines for demo child Geeta (4y, Biswan, UP) so only her 2 realistic booster doses (MR-2, DPT Booster-1) are pending.
   const vax = readVaccines()
   const geetaKey = patientVaccineKey({ name: 'Geeta', village: 'Biswan' })
-  if (geetaKey && !vax[geetaKey]) {
-    vax[geetaKey] = ['bcg', 'opv0', 'hepb0', 'opv1', 'penta1']
+  if (geetaKey) {
+    vax[geetaKey] = [
+      'bcg', 'opv0', 'hepb0',
+      'opv1', 'penta1', 'rvv1', 'fipv1', 'pcv1',
+      'opv2', 'penta2', 'rvv2',
+      'opv3', 'penta3', 'rvv3', 'fipv2', 'pcv2',
+      'mr1', 'pcv_b', 'vita1', 'fipv3', 'opv_b',
+    ]
     writeVaccines(vax)
   }
 }

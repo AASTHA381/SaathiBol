@@ -77,27 +77,28 @@ export function answerBriefingQuestion(question, cases, vaccines = {}, now = Dat
       return P.briefingNoVaxDue
     }
     const topKids = dueKids.slice(0, 2)
+    const cleanVax = (v) => v.hi.replace(/\./g, '') // smoother Hindi flow without dot pauses
     const listHi = topKids
       .map((k) => {
-        const vNames = k.pending.slice(0, 2).map((v) => v.hi).join(', ')
-        const more = k.pending.length > 2 ? ` (+${k.pending.length - 2} और)` : ''
-        return `${k.name}${k.village ? ` (${k.village})` : ''} के ${vNames}${more}`
+        const nextTwo = k.pending.slice(0, 2).map(cleanVax)
+        const vText = nextTwo.length === 2 ? `${nextTwo[0]} और ${nextTwo[1]}` : nextTwo[0]
+        return k.village ? `${k.village} की ${k.name} का ${vText} का टीका बाकी है` : `${k.name} का ${vText} का टीका बाकी है`
       })
-      .join('; ')
+      .join('। ')
     const listEn = topKids
       .map((k) => {
-        const vNames = k.pending.slice(0, 2).map((v) => v.en).join(', ')
-        const more = k.pending.length > 2 ? ` (+${k.pending.length - 2} more)` : ''
-        return `${k.name}${k.village ? ` (${k.village})` : ''}: ${vNames}${more}`
+        const nextTwo = k.pending.slice(0, 2).map((v) => v.en)
+        const vText = nextTwo.length === 2 ? `${nextTwo[0]} and ${nextTwo[1]}` : nextTwo[0]
+        return k.village ? `${k.name} in ${k.village} is due for ${vText}` : `${k.name} is due for ${vText}`
       })
-      .join('; ')
+      .join('. ')
     const parts = topKids.flatMap((k) => [
       mk(k.name, k.name, k.name),
       ...(k.village ? [mk(k.village, k.village, k.village)] : []),
       ...k.pending.slice(0, 2).map((v) => mk(v.hi, v.en, v.en)),
       P.briefingKidVaxDue,
     ])
-    return { ...mk(`${listHi} के टीके बाकी हैं।`, `${listEn} ke teeke baaki hain.`, `Pending vaccines — ${listEn}.`), parts }
+    return { ...mk(`${listHi}।`, `${listEn}.`, `${listEn}.`), parts }
   }
 
   // 2. Which cases are Urgent?
@@ -106,8 +107,12 @@ export function answerBriefingQuestion(question, cases, vaccines = {}, now = Dat
     if (!urg.length) {
       return P.briefingNoUrgent
     }
-    const namesHi = urg.map((c) => `${c.patient.name || 'मरीज़'}${c.patient.village ? ` (${c.patient.village})` : ''}`).join(', ')
-    const namesEn = urg.map((c) => `${c.patient.name || 'Patient'}${c.patient.village ? ` (${c.patient.village})` : ''}`).join(', ')
+    const namesHi = urg
+      .map((c) => (c.patient.village ? `${c.patient.village} की ${c.patient.name || 'मरीज़'}` : c.patient.name || 'मरीज़'))
+      .join(' और ')
+    const namesEn = urg
+      .map((c) => (c.patient.village ? `${c.patient.name || 'Patient'} from ${c.patient.village}` : c.patient.name || 'Patient'))
+      .join(' and ')
     const parts = [
       P.briefingUrgentPrefix,
       ...urg.flatMap((c) => [
@@ -116,7 +121,7 @@ export function answerBriefingQuestion(question, cases, vaccines = {}, now = Dat
       ]),
       LEVEL.urgent.say[0],
     ]
-    return { ...mk(`अर्जेंट केस: ${namesHi}। इन्हें आज ही पीएचसी भेजिए।`, `Urgent cases: ${namesEn}. Inhe aaj hi PHC bhejiye.`, `Urgent cases: ${namesEn}. Send to PHC today.`), parts }
+    return { ...mk(`अर्जेंट केस में ${namesHi} हैं। इन्हें आज ही पीएचसी भेजिए।`, `Urgent cases: ${namesEn}. Inhe aaj hi PHC bhejiye.`, `Urgent cases are ${namesEn}. Send to PHC today.`), parts }
   }
 
   // 3. Outbreak / village cluster details ("बिसवां में कौन बीमार है", "दस्त के कितने केस")
