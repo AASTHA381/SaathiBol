@@ -11,6 +11,20 @@ const ans = (hi, en) => ({ hi, en })
 
 export const ENTRIES = [
   {
+    id: 'death_reporting',
+    priority: true, // Always overrides fever/diarrhoea/etc. — never give home-care advice for a deceased person!
+    title: ans('मृत्यु की सूचना (तुरंत रिपोर्ट करें)', 'Death Reporting (Notify Immediately)'),
+    patterns: [
+      /\b(?:mar\s*gay[aei]|mar\s*chuk[aei]|maut|mrityu|guzar\s*gay[aei]|dam\s*tod|dead|died|death|passed\s*away|expired|no\s*more)\b/u,
+      /मर\s*गय[ेा]|मर\s*गई|मर\s*चुक[ेाी]|मौत|मृत्यु|गुज़र\s*ग|गुजर\s*ग|दम\s*तोड़|दम\s*तोड|निधन|देहांत|शव|लाश/u,
+    ],
+    keywords: 'death died dead passed away expired report anm phc medical officer death register outbreak',
+    answer: ans(
+      'यह बहुत दुखद है दीदी। तुरंत अपनी ए.एन.एम. और पीएचसी के चिकित्सा अधिकारी को सूचना दीजिए। अगर बुखार या दस्त के बाद मृत्यु हुई है, तो गाँव में बीमारी फैलने से रोकने के लिए आज ही पीएचसी टीम को बताइए और मृत्यु रजिस्टर में दर्ज कराइए।',
+      'I am very sorry to hear this Didi. Inform your ANM and PHC Medical Officer immediately. If the death followed fever or diarrhoea, alert the PHC team today to check for an outbreak in the village, and record it in the death register.',
+    ),
+  },
+  {
     id: 'private_matters',
     title: ans('निजी स्वास्थ्य बातें', 'Private health matters'),
     patterns: [/\bhiv\b|\baids\b|एड्स|एचआईवी/, /\bstd\b|\bsti\b|gupt\s*rog|गुप्त\s*रोग/, /\bdepress\w*|\budas\w*|mental|मानसिक|उदास|तनाव|\btension\b/, /nasbandi|family\s*planning|contracep|copper\s*t|नसबंदी|परिवार\s*नियोजन|गर्भनिरोध/, /hinsa|violence|abuse|mar\s*pit|हिंसा|मार\s*पीट|मारपीट/],
@@ -275,6 +289,14 @@ function tfidfScore(qTokens, docIdx) {
 export function answerLocal(question) {
   const t = prepare(question)
   if (!t) return { ...FALLBACK, matched: false }
+
+  // Safety override: priority entries (such as death reporting) always win before symptom matching.
+  for (const e of ENTRIES) {
+    if (e.priority && e.patterns.some((re) => re.test(t))) {
+      return { ...e, matched: true }
+    }
+  }
+
   const qTokens = tokenize(question)
   let best = null
   let bestScore = 0

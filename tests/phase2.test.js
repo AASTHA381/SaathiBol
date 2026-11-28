@@ -104,6 +104,14 @@ describe('Phase 2: expanded 17-topic offline NHM/WHO Q&A with TF-IDF', () => {
   it('still refuses to guess on unrelated questions', () => {
     expect(answerLocal('kal cricket match kaun jeeta').matched).toBe(false)
   })
+
+  it('overrides fever/diarrhoea advice with death-reporting guidance when a death is mentioned', () => {
+    const res = answerLocal('एक आदमी है जिसे दस्त की बीमारी थी 102 डिग्री बुखार था तीन दिन से वह मर गया है क्या करूं')
+    expect(res.matched).toBe(true)
+    expect(res.id).toBe('death_reporting')
+    expect(res.answer.hi).toContain('ए.एन.एम.')
+    expect(res.answer.hi).not.toContain('खूब पानी')
+  })
 })
 
 describe('edge & adversarial extraction fixes', () => {

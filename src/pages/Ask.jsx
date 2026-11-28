@@ -181,7 +181,7 @@ export default function Ask({ lang, setLang }) {
           ))}
         </div>
         <div className="topic-row">
-          {ENTRIES.filter((e) => e.id !== 'private_matters').map((e) => (
+          {ENTRIES.filter((e) => e.id !== 'private_matters' && e.id !== 'death_reporting').map((e) => (
             <button key={e.id} className="chip topic" onClick={() => ask(e.title.hi)}>
               {lang === 'en' ? e.title.en : e.title.hi}
             </button>
