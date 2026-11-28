@@ -7,6 +7,7 @@ loadClipManifest()
 // Chrome drops an utterance's events (and sometimes its audio) if the object is garbage-collected mid-speech.
 const alive = new Set()
 let speechGen = 0
+let synthBroken = false // set true once browser speechSynthesis stalls, avoiding 3s delays on every later call
 
 export const ttsAvailable = () => Boolean(synth)
 
@@ -112,7 +113,7 @@ async function speakUtterance(text, { locale, voice, rate }) {
         try { synth.cancel() } catch { /* ignore */ }
         finish(false)
       }
-    }, 1800)
+    }, 900)
     const timeout = setTimeout(() => finish(started), 3500 + text.length * 130)
     u.onstart = () => {
       started = true
@@ -169,8 +170,8 @@ export async function speakText(phrase, { lang = 'hi', rate = 0.9 } = {}) {
 
   if (gen !== speechGen) return
 
-  // 3. Dynamic sentence (e.g. a custom spoken name): try browser speechSynthesis.
-  if (synth) {
+  // 3. Dynamic sentence (e.g. a custom spoken name): try browser speechSynthesis unless it already stalled this session.
+  if (synth && !synthBroken) {
     let text = clipText
     let locale = lang === 'en' ? 'en-IN' : 'hi-IN'
     let voice = await pickVoice(lang)
@@ -194,6 +195,7 @@ export async function speakText(phrase, { lang = 'hi', rate = 0.9 } = {}) {
         const altOk = await speakUtterance(altText, { locale: altVoice.lang || locale, voice: altVoice, rate })
         if (altOk || gen !== speechGen) return
       }
+      if (gen === speechGen) synthBroken = true
     }
   }
 

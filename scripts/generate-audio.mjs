@@ -36,7 +36,20 @@ const commonAges = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 22, 24, 25, 26, 28, 3
 const infantMonths = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((ageMonths) => agePhrase({ age: 0, ageMonths }))
 const durations = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14].map((d) => durationPhrase(d))
 const symptomPhrases = SYMPTOM_IDS.map((id) => mk(SYMPTOMS[id].hi, SYMPTOMS[id].rom, SYMPTOMS[id].en))
-const demoNames = ['Sunita Devi', 'रमेश कुमार', 'Meena Devi', 'Geeta', 'Pinky Kumari', 'Raju', 'Suresh', 'Kiran Devi'].map((n) => mk(n, n, n))
+// Map Latin names to Devanagari when recording with Hindi voice Lekha so she pronounces them naturally.
+const NAME_PAIRS = [
+  ['Sunita Devi', 'सुनीता देवी'],
+  ['Ramesh Kumar', 'रमेश कुमार'],
+  ['Meena Devi', 'मीना देवी'],
+  ['Geeta', 'गीता'],
+  ['Pinky Kumari', 'पिंकी कुमारी'],
+  ['Raju', 'राजू'],
+  ['Suresh', 'सुरेश'],
+  ['Kiran Devi', 'किरण देवी'],
+  ['Gudiya', 'गुड़िया'],
+  ['Rekha', 'रेखा'],
+  ['Mohan', 'मोहन'],
+]
 
 const phrases = [
   ...Object.values(P),
@@ -52,29 +65,37 @@ const phrases = [
   ...infantMonths,
   ...durations,
   ...symptomPhrases,
-  ...demoNames,
 ]
 const items = []
 for (const p of phrases) {
-  items.push({ lang: 'hi', text: p.hi }, { lang: 'en', text: p.en })
+  items.push({ lang: 'hi', text: p.hi, speak: p.hi }, { lang: 'en', text: p.en, speak: p.en })
+}
+for (const [lat, dev] of NAME_PAIRS) {
+  // Both Latin and Devanagari lookup keys speak cleanly in Devanagari for Hindi (Lekha) and Latin for English (Rishi).
+  items.push(
+    { lang: 'hi', text: lat, speak: dev, force: true },
+    { lang: 'hi', text: dev, speak: dev },
+    { lang: 'en', text: lat, speak: lat },
+    { lang: 'en', text: dev, speak: lat },
+  )
 }
 for (const e of [...ENTRIES, FALLBACK]) {
-  items.push({ lang: 'hi', text: e.answer.hi }, { lang: 'en', text: e.answer.en })
+  items.push({ lang: 'hi', text: e.answer.hi, speak: e.answer.hi }, { lang: 'en', text: e.answer.en, speak: e.answer.en })
 }
 
 const VOICE = { hi: ['Lekha', '150'], en: ['Rishi', '165'] }
 const seen = new Set()
 let made = 0
-for (const { lang, text } of items) {
+for (const { lang, text, speak, force } of items) {
   if (!text) continue
   const id = clipId(lang, text)
   if (seen.has(id)) continue
   seen.add(id)
   const out = join(OUT, `${id}.mp3`)
-  if (existsSync(out)) continue
+  if (existsSync(out) && !force) continue
   const aiff = join(OUT, `${id}.aiff`)
   const [voice, rate] = VOICE[lang]
-  execFileSync('say', ['-v', voice, '-r', rate, '-o', aiff, text])
+  execFileSync('say', ['-v', voice, '-r', rate, '-o', aiff, speak || text])
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', aiff, '-ac', '1', '-ar', '22050', '-b:a', '48k', out])
   rmSync(aiff)
   made++
