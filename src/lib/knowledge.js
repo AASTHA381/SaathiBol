@@ -31,7 +31,7 @@ export const ENTRIES = [
   {
     id: 'child_diarrhoea',
     title: ans('बच्चे को दस्त', 'Diarrhoea in a child'),
-    patterns: [/\bdast\b|दस्त|loose\s*motion|diarrh|patl\w*\s*pakhan|पतला\s*पाखाना/, /bachch\w*|shishu|child|baby|kid|बच्च[\p{L}\p{M}]*|शिशु/u, /\bulti\b|उल्टी|vomit/],
+    patterns: [/\bdast\b|दस्त|loose\s*motion|diarrh|patl\w*\s*pakhan|पतला\s*पाखाना/, /\bulti\b|उल्टी|vomit/],
     boost: 1,
     answer: ans(
       'ओआरएस पिलाइए और खाना व माँ का दूध जारी रखिए। डॉक्टर की सलाह पर ज़िंक दीजिए। मल में खून, बहुत सुस्ती, धँसी आँखें, पी न पाना या तीन दिन में आराम न हो तो तुरंत पीएचसी भेजिए।',

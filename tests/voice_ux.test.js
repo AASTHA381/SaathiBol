@@ -42,6 +42,7 @@ describe('voice-first UX: commands & warm Didi phrases', () => {
       { id: 'c3', createdAt: new Date(now - 9000e3).toISOString(), level: 'home', patient: { ...emptyPatient(), name: 'Pinky', village: 'Biswan', age: 7, symptoms: ['diarrhea'] } },
     ]
     expect(answerBriefingQuestion('किस बच्चे के टीके बाकी हैं?', cases, {}, now).hi).toContain('Geeta')
+    expect(answerBriefingQuestion('किन बच्चों के तक बाकी है नाम बताना', cases, {}, now).hi).toContain('Geeta')
     expect(answerBriefingQuestion('अर्जेंट केस कौन से हैं?', cases, {}, now).hi).toContain('Sunita Devi')
     expect(answerBriefingQuestion('बिसवां में कौन कौन बीमार है?', cases, {}, now).hi).toContain('Biswan')
     expect(answerBriefingQuestion('ओआरएस कैसे बनाएँ?', cases, {}, now).hi).toContain('ओआरएस')

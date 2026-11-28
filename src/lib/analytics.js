@@ -48,8 +48,11 @@ export function buildTrendSummary(cases, vaccines = {}, now = Date.now()) {
 export function answerBriefingQuestion(question, cases, vaccines = {}, now = Date.now()) {
   const t = normalize(question)
 
-  // 1. Which children have overdue/due vaccines?
-  if (/\b(?:tika|teeka|vaccin\w*|polio|bcg)\b|टीक[ेा]|टिक[ेा]|वैक्सीन/.test(t)) {
+  // 1. Which children have overdue/due vaccines? (Also catches Chrome STT mishearing "टीके" as "तक" / "ठीक" in "किन बच्चों के तक बाकी है")
+  if (
+    /\b(?:tika|teeka|vaccin\w*|polio|bcg)\b|टीक[ेा]|टिक[ेा]|वैक्सीन/u.test(t) ||
+    (/(?:बच्च[\p{L}\p{M}]*|bachch\w*|child|kid)/u.test(t) && /(?:बाकी|baki|due|pending|नाम|nam)/u.test(t))
+  ) {
     const dueKids = []
     const seen = new Set()
     for (const c of cases) {
