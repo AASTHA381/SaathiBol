@@ -72,7 +72,7 @@ function serveStatic(res, distDir, urlPath) {
   }
   const ext = extname(safeFile).toLowerCase()
   const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream' }
-  if (rel === 'sw.js') headers['Cache-Control'] = 'no-cache'
+  if (rel === 'sw.js' || rel === 'audio/manifest.json' || rel === 'index.html') headers['Cache-Control'] = 'no-cache'
   else if (rel.startsWith('assets/') || rel.startsWith('audio/')) headers['Cache-Control'] = 'public, max-age=86400'
   res.writeHead(200, headers)
   createReadStream(safeFile).pipe(res)

@@ -10,7 +10,7 @@ let loading = null
 let finishCurrent = null // resolves the promise of the clip that is playing
 
 export function loadClipManifest() {
-  loading ??= fetch(`${BASE}manifest.json`)
+  loading ??= fetch(`${BASE}manifest.json`, { cache: 'no-cache' })
     .then((r) => (r.ok ? r.json() : { clips: [] }))
     .then((m) => {
       manifest = new Set(m.clips)
