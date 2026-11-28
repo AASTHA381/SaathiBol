@@ -21,14 +21,14 @@ export const DEMO_AVATARS = {
 
 export const DEMO_PHOTOS = {
   pallor: {
-    dataUrl: svg('#fef3f2', '#912018', '🖐️', 'Pale Palm (Demo Sample)', 'Check for anaemia / pallor'),
-    label: 'Pallor / pale palm',
+    dataUrl: './photos/pale-palm.jpg',
+    label: 'Pallor / pale palm (sample)',
     status: 'pending',
     note: '',
   },
   rash: {
-    dataUrl: svg('#fffaeb', '#7a2e0e', '🔴', 'Skin Rash (Demo Sample)', 'Check for measles / skin rash'),
-    label: 'Skin rash',
+    dataUrl: './photos/skin-rash.jpg',
+    label: 'Skin rash on forearm (sample)',
     status: 'pending',
     note: '',
   },

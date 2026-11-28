@@ -7,7 +7,7 @@ import { patientVaccineKey } from './vaccines.js'
 // Only the *text* of a visit is stored (never audio).
 const KEY = 'saathibol.cases.v1'
 const VAX_KEY = 'saathibol.vaccines.v1'
-const SEEDED_KEY = 'saathibol.seeded.v7'
+const SEEDED_KEY = 'saathibol.seeded.v8'
 const EVENT = 'saathibol:cases'
 const VAX_EVENT = 'saathibol:vaccines'
 

@@ -293,7 +293,7 @@ h2, h3 { margin: 0; }
 .pq-item.pending { border-left: 6px solid var(--amber); }
 .pq-item.needs_phc { border-left: 6px solid var(--red); }
 .pq-item.reviewed { border-left: 6px solid var(--green); }
-.pq-img { width: 100%; max-height: 160px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+.pq-img { width: 100%; max-height: 240px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
 .pq-body { display: flex; flex-direction: column; gap: 6px; }
 .pq-top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .pq-label { font-size: 0.9rem; font-weight: 600; }

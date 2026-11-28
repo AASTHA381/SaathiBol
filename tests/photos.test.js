@@ -10,7 +10,7 @@ describe('offline photo attachment & privacy', () => {
     const c = buildCase({ patient, triage: triage(patient), transcript: [], source: 'voice', photo: DEMO_PHOTOS.pallor })
     expect(c.photo).toBeTruthy()
     expect(c.photo.status).toBe('pending')
-    expect(c.photo.dataUrl).toContain('data:image/svg+xml')
+    expect(c.photo.dataUrl).toContain('pale-palm.jpg')
   })
 
   it('never stores a photo on stigma-safe private visits', () => {
