@@ -21,13 +21,13 @@ export const DEMO_AVATARS = {
 
 export const DEMO_PHOTOS = {
   pallor: {
-    dataUrl: './photos/pale-palm.jpg',
+    dataUrl: '/photos/pale-palm.jpg',
     label: 'Pallor / pale palm (sample)',
     status: 'pending',
     note: '',
   },
   rash: {
-    dataUrl: './photos/skin-rash.jpg',
+    dataUrl: '/photos/skin-rash.jpg',
     label: 'Skin rash on forearm (sample)',
     status: 'pending',
     note: '',

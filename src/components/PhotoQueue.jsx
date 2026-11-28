@@ -15,12 +15,19 @@ const cleanMarkdown = (text = '') =>
     .replace(/^\s*[-*•]\s+/gm, '• ')
     .trim()
 
+const resolvePhotoSrc = (dataUrl = '') => {
+  if (dataUrl.includes('Pale%20Palm')) return '/photos/pale-palm.jpg'
+  if (dataUrl.includes('Skin%20Rash')) return '/photos/skin-rash.jpg'
+  return dataUrl
+}
+
 function PhotoItem({ c, privateMode }) {
   const [note, setNote] = useState(c.photo.note || '')
   const [aiBusy, setAiBusy] = useState(false)
   const [aiReport, setAiReport] = useState('')
   const age = agePhrase(c.patient)
   const status = c.photo.status || 'pending'
+  const imgSrc = resolvePhotoSrc(c.photo.dataUrl)
 
   const setStatus = (next) => updateCasePhotoReview(c.id, { status: next, note })
 
@@ -31,7 +38,7 @@ function PhotoItem({ c, privateMode }) {
       const res = await fetch('/api/analyze-photo', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ caseId: c.id, dataUrl: c.photo.dataUrl, label: c.photo.label, patient: c.patient }),
+        body: JSON.stringify({ caseId: c.id, dataUrl: imgSrc, label: c.photo.label, patient: c.patient }),
       })
       const data = await res.json().catch(() => ({}))
       if (data.keyNotSet) {
@@ -56,7 +63,7 @@ function PhotoItem({ c, privateMode }) {
 
   return (
     <li className={`pq-item ${status}`}>
-      <img className="pq-img" src={c.photo.dataUrl} alt={c.photo.label || 'Patient photo'} />
+      <img className="pq-img" src={imgSrc} alt={c.photo.label || 'Patient photo'} />
       <div className="pq-body">
         <div className="pq-top">
           <span className={`badge ${c.level}`}>{LEVEL[c.level].label.en}</span>
