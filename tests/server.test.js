@@ -131,6 +131,24 @@ describe('Phase 3: zero-key Node + SQLite sync backend', () => {
     expect(res.data.keyNotSet).toBe(true)
   })
 
+  it('authenticates PHC doctor & ANM portal login, verifies session token, and logs out', async () => {
+    const bad = await json('/api/auth/login', { method: 'POST', body: JSON.stringify({ username: 'doctor', password: 'wrong' }) })
+    expect(bad.status).toBe(401)
+
+    const ok = await json('/api/auth/login', { method: 'POST', body: JSON.stringify({ username: 'doctor', password: 'phc123' }) })
+    expect(ok.status).toBe(200)
+    expect(ok.data.token).toBeTruthy()
+    expect(ok.data.user).toMatchObject({ username: 'doctor', role: 'PHC Medical Officer' })
+
+    const me = await json('/api/auth/me', { headers: { Authorization: `Bearer ${ok.data.token}` } })
+    expect(me.status).toBe(200)
+    expect(me.data.user.username).toBe('doctor')
+
+    await json('/api/auth/logout', { method: 'POST', headers: { Authorization: `Bearer ${ok.data.token}` } })
+    const after = await json('/api/auth/me', { headers: { Authorization: `Bearer ${ok.data.token}` } })
+    expect(after.status).toBe(401)
+  })
+
   it('rejects malformed JSON with 400 and unknown API routes with 404', async () => {
     const bad = await fetch(`${baseUrl}/api/sync-record`, { method: 'POST', body: '{broken json' })
     expect(bad.status).toBe(400)

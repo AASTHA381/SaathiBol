@@ -7,10 +7,15 @@ Voice-first assistant prototype for ASHA workers. She speaks Hindi (with English
 ## Run with Docker (one command)
 
 ```bash
-docker compose up --build    # then open http://localhost:3000
+docker compose up --build
 ```
 
-Runs a single Node 22 container serving both the built React PWA and the built-in SQLite multi-device sync API (`/api/health`, `/api/sync-record`, `/api/records`, `/api/outbreak-radar`, `/api/photo-queue`, `/api/photo-review`, `/api/vaccines`, `/api/ask`) with a persistent Docker volume (`saathibol_data:/data`). No secret keys or `.env` file are needed (see `.env.example`). Use `localhost` (or HTTPS) so the browser allows the microphone.
+- **ASHA Voice App:** `http://localhost:3000/` (strictly voice-first Visit & Ask tabs — no doctor dashboard)
+- **Doctor & ANM Surveillance Portal (separate URL with login):** `http://localhost:3000/portal`
+  - Demo Doctor login: `doctor` / `phc123` (*Dr. A. Verma · PHC Medical Officer, Biswan, Sitapur, UP*)
+  - Demo ANM login: `anm` / `saathi123` (*Kavita Devi · ANM Supervisor, Sitapur Block, UP*)
+
+Runs a single Node 22 container serving both apps and the built-in SQLite multi-device sync API (`/api/auth/login`, `/api/health`, `/api/sync-record`, `/api/records`, `/api/outbreak-radar`, `/api/photo-queue`, `/api/photo-review`, `/api/vaccines`, `/api/ask`) with a persistent Docker volume (`saathibol_data:/data`). No secret keys or `.env` file are needed (see `.env.example`). Use `localhost` (or HTTPS) so the browser allows the microphone.
 
 ## Run without Docker
 

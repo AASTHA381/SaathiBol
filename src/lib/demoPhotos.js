@@ -12,11 +12,11 @@ const svg = (bg, fg, icon, title, subtitle) =>
   )
 
 export const DEMO_AVATARS = {
-  geetaChild: svg('#e0f2fe', '#075985', '👧🏽', 'Geeta (4 yrs)', 'Rampur · Child'),
-  geetaAdult: svg('#fce7f3', '#9d174d', '🤰🏽', 'Geeta (26 yrs)', 'Rampur · Pregnant'),
-  sunita: svg('#fef3f2', '#912018', '👩🏽', 'Sunita Devi (28 yrs)', 'Rampur'),
-  ramesh: svg('#fffaeb', '#7a2e0e', '👨🏽', 'Ramesh Kumar (45 yrs)', 'Rampur'),
-  meena: svg('#ecfdf3', '#067647', '👩🏽', 'Meena Devi (35 yrs)', 'Devpur'),
+  geetaChild: svg('#e0f2fe', '#075985', '👧🏽', 'Geeta (4 yrs)', 'Biswan, UP · Child'),
+  geetaAdult: svg('#fce7f3', '#9d174d', '🤰🏽', 'Geeta (26 yrs)', 'Biswan, UP · Pregnant'),
+  sunita: svg('#fef3f2', '#912018', '👩🏽', 'Sunita Devi (28 yrs)', 'Biswan, UP'),
+  ramesh: svg('#fffaeb', '#7a2e0e', '👨🏽', 'Ramesh Kumar (45 yrs)', 'Mahmudabad, UP'),
+  meena: svg('#ecfdf3', '#067647', '👩🏽', 'Meena Devi (35 yrs)', 'Sidhauli, UP'),
 }
 
 export const DEMO_PHOTOS = {

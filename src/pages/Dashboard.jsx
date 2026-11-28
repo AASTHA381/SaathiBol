@@ -75,7 +75,7 @@ function CaseCard({ c, privateMode, vaccines = {}, onOpenTimeline }) {
   )
 }
 
-export default function Dashboard({ cases, vaccines = {}, online, sync, privateMode }) {
+export default function Dashboard({ cases, vaccines = {}, online, sync, privateMode, user }) {
   const [levelFilter, setLevelFilter] = useState('all') // all | urgent | phc | home | unsynced
   const [villageFilter, setVillageFilter] = useState('')
   const [timelinePatient, setTimelinePatient] = useState(null)
@@ -105,7 +105,9 @@ export default function Dashboard({ cases, vaccines = {}, online, sync, privateM
 
   return (
     <main className="page">
-      <h1 className="dash-title">ANM डैशबोर्ड <small>Supervisor view</small></h1>
+      <h1 className="dash-title">
+        ANM / PHC डैशबोर्ड <small>{user ? `${user.block} · ${user.role}` : 'Supervisor view'}</small>
+      </h1>
       {!online && <div className="banner warn">📴 Offline — cases are saved on this phone and will sync later.</div>}
 
       <section className="card trend" aria-label="72-hour trend summary">
@@ -126,7 +128,7 @@ export default function Dashboard({ cases, vaccines = {}, online, sync, privateM
         ))}
       </div>
 
-      <VillageMap cases={cases} selectedVillage={villageFilter} onSelect={setVillageFilter} />
+      <VillageMap cases={cases} selectedVillage={villageFilter} onSelect={setVillageFilter} online={online} />
       <RadarCard cases={cases} />
       <PhotoQueue cases={cases} privateMode={privateMode} />
 

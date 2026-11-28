@@ -12,7 +12,7 @@ export const SAMPLES = [
     level: 'urgent',
     blurb: { hi: 'गर्भवती, बुखार + पेट दर्द', rom: 'Garbhvati, bukhaar + pet dard', en: 'Pregnant, fever + stomach pain' },
     script: [
-      u('Sunita Devi, Rampur gaon, 28, teen din se bukhaar, pet mein dard, garbhvati hai.'),
+      u('Sunita Devi, Biswan gaon, 28, teen din se bukhaar, pet mein dard, garbhvati hai.'),
       u('haan'),
       u('nahi'),
       u('tez bukhaar, 102'),
@@ -23,14 +23,14 @@ export const SAMPLES = [
     name: 'Ramesh Kumar',
     level: 'phc',
     blurb: { hi: 'भोजपुरी शब्द: "ताप", "पेट दुखाता है"', rom: 'Bhojpuri words: "tap", "pet dukhata hai"', en: 'Bhojpuri words: "tap", "pet dukhata hai"' },
-    script: [u('रमेश कुमार, Rampur गांव, 45 साल, तीन दिन से ताप, पेट दुखाता है'), u('हाँ'), u('हल्का')],
+    script: [u('रमेश कुमार, Mahmudabad गांव, 45 साल, तीन दिन से ताप, पेट दुखाता है'), u('हाँ'), u('हल्का')],
   },
   {
     id: 'meena',
     name: 'Meena Devi',
     level: 'home',
     blurb: { hi: 'खांसी और सर्दी', rom: 'Khaansi aur sardi', en: 'Cough and cold' },
-    script: [u('Meena Devi, Devpur gaon, 35 saal, do din se khansi aur sardi'), u('haan'), u('nahi'), u('nahi')],
+    script: [u('Meena Devi, Sidhauli gaon, 35 saal, do din se khansi aur sardi'), u('haan'), u('nahi'), u('nahi')],
   },
 ]
 
@@ -49,13 +49,14 @@ export const NOISE_TEST = {
   ],
 }
 
-// Extra seeded cases so the dashboard's outbreak radar has something to show:
-// three diarrhoea / vomiting cases in one village within the last 72 hours.
+// Extra seeded UP village cases so the dashboard's outbreak radar & UP map have
+// realistic clusters: 3 diarrhoea/vomiting cases in Biswan (Sitapur, UP) within 72h.
 export const SEED_EXTRA = [
-  { hoursAgo: 5, avatarKey: 'geetaChild', script: [u('Geeta, Rampur gaon, 4 saal, kal se dast aur ulti'), u('haan'), u('nahi'), u('nahi')] },
-  { hoursAgo: 96, avatarKey: 'geetaAdult', script: [u('Geeta, Rampur gaon, 26 saal, garbhvati, sir dard'), u('haan'), u('nahi'), u('nahi')] },
-  { hoursAgo: 20, script: [u('Pinky Kumari, Rampur gaon, 7 saal, do din se dast'), u('haan'), u('nahi'), u('nahi')] },
-  { hoursAgo: 31, script: [u('Raju, Rampur gaon, 30 saal, kal se dast aur ulti'), u('haan'), u('nahi'), u('nahi')] },
+  { hoursAgo: 5, avatarKey: 'geetaChild', script: [u('Geeta, Biswan gaon, 4 saal, kal se dast aur ulti'), u('haan'), u('nahi'), u('nahi')] },
+  { hoursAgo: 96, avatarKey: 'geetaAdult', script: [u('Geeta, Biswan gaon, 26 saal, garbhvati, sir dard'), u('haan'), u('nahi'), u('nahi')] },
+  { hoursAgo: 20, script: [u('Pinky Kumari, Biswan gaon, 7 saal, do din se dast'), u('haan'), u('nahi'), u('nahi')] },
+  { hoursAgo: 31, script: [u('Raju, Biswan gaon, 30 saal, kal se dast aur ulti'), u('haan'), u('nahi'), u('nahi')] },
+  { hoursAgo: 12, script: [u('Suresh, Mahmudabad gaon, 32 saal, do din se bukhaar'), u('haan'), u('nahi'), u('halka')] },
 ]
 
 // Runs a script through the engine without any audio. Used to seed the dashboard.

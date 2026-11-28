@@ -52,13 +52,13 @@ describe('outbreak radar', () => {
     expect(alerts[0]).toMatchObject({ level: 'watch', count: 2 })
     expect(unlocated).toBe(1)
   })
-  it('the seeded demo data produces a diarrhoea alert for Rampur', () => {
+  it('the seeded demo data produces a diarrhoea alert for Biswan (UP)', () => {
     const cases = SEED_EXTRA.map((x, i) => {
       const f = simulate(x.script)
       return { id: `s${i}`, createdAt: hoursAgo(x.hoursAgo), patient: f.patient }
     })
     const { alerts } = detectOutbreaks(cases, NOW)
-    expect(alerts[0]).toMatchObject({ village: 'Rampur', cluster: 'gastro', level: 'alert', count: 3 })
+    expect(alerts[0]).toMatchObject({ village: 'Biswan', cluster: 'gastro', level: 'alert', count: 3 })
   })
 })
 

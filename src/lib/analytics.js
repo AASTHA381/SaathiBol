@@ -40,18 +40,46 @@ export function buildTrendSummary(cases, vaccines = {}, now = Date.now()) {
   return { recentCount: recent.length, urgent, phc, pendingPhotos, overdueChildren, alerts, lines }
 }
 
-// Deterministic offline coordinates for villages on the 360x180 SVG map.
-function hashPos(key, index) {
+// Real Uttar Pradesh (UP) village & block GPS coordinates (Sitapur / Barabanki / Lucknow / Unnao belt).
+export const UP_VILLAGES = {
+  biswan: { name: 'Biswan', district: 'Sitapur, UP', lat: 27.4926, lng: 81.0005 },
+  sidhauli: { name: 'Sidhauli', district: 'Sitapur, UP', lat: 27.2785, lng: 80.8342 },
+  mahmudabad: { name: 'Mahmudabad', district: 'Sitapur, UP', lat: 27.2955, lng: 81.1235 },
+  sitapur: { name: 'Sitapur', district: 'Sitapur, UP', lat: 27.5619, lng: 80.6820 },
+  dewasharif: { name: 'Dewasharif', district: 'Barabanki, UP', lat: 27.0378, lng: 81.1680 },
+  barabanki: { name: 'Barabanki', district: 'Barabanki, UP', lat: 26.9240, lng: 81.1904 },
+  mohanlalganj: { name: 'Mohanlalganj', district: 'Lucknow, UP', lat: 26.6828, lng: 80.9810 },
+  malihabad: { name: 'Malihabad', district: 'Lucknow, UP', lat: 26.9195, lng: 80.7136 },
+  bakshikatalab: { name: 'Bakshi Ka Talab', district: 'Lucknow, UP', lat: 26.9920, lng: 80.9035 },
+  safipur: { name: 'Safipur', district: 'Unnao, UP', lat: 26.7375, lng: 80.3485 },
+  rampur: { name: 'Rampur', district: 'Rampur, UP', lat: 28.8089, lng: 79.0250 },
+  devpur: { name: 'Devpur', district: 'Sitapur, UP', lat: 27.3810, lng: 80.7610 },
+  sonpur: { name: 'Sonpur', district: 'Sitapur, UP', lat: 27.4120, lng: 81.1450 },
+}
+
+const UP_LOOKUP = new Map(Object.entries(UP_VILLAGES).map(([k, v]) => [phoneticKey(k), v]))
+
+export function lookupUpCoords(village) {
+  const key = phoneticKey(village || '')
+  const hit = UP_LOOKUP.get(key)
+  if (hit) return { lat: hit.lat, lng: hit.lng, district: hit.district }
+  // Deterministic fallback near Sitapur/Lucknow belt in Uttar Pradesh for any other spoken village.
   let h = 2166136261
   for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619) >>> 0
-  const cols = 3
-  const col = index % cols
-  const row = Math.floor(index / cols) % 2
-  const baseX = 72 + col * 108
-  const baseY = 58 + row * 72
-  const jitterX = ((h & 0xf) - 7) * 2
-  const jitterY = (((h >> 4) & 0xf) - 7) * 1.5
-  return { x: Math.max(46, Math.min(314, baseX + jitterX)), y: Math.max(36, Math.min(144, baseY + jitterY)) }
+  const lat = 27.18 + ((h & 0xff) / 255 - 0.5) * 0.45
+  const lng = 80.92 + (((h >> 8) & 0xff) / 255 - 0.5) * 0.55
+  return { lat: Number(lat.toFixed(4)), lng: Number(lng.toFixed(4)), district: 'Uttar Pradesh' }
+}
+
+function outbreakPrediction(alert) {
+  if (!alert) return 'Baseline activity — routine ASHA follow-up'
+  const cl = CLUSTERS[alert.cluster]
+  if (alert.level === 'alert') {
+    if (alert.cluster === 'gastro') return `Outbreak risk (${alert.count} ${cl.en.toLowerCase()} in 72h) — check drinking water source & deploy ORS/Zinc`
+    if (alert.cluster === 'fever') return `Outbreak risk (${alert.count} fever cases in 72h) — deploy malaria/dengue RDT & fogging`
+    return `Outbreak risk (${alert.count} ${cl.en.toLowerCase()} in 72h) — dispatch PHC rapid response team`
+  }
+  return `Early cluster (${alert.count} ${cl.en.toLowerCase()} in 72h) — monitor village closely for next 48h`
 }
 
 export function villageMapData(cases, now = Date.now()) {
@@ -59,7 +87,8 @@ export function villageMapData(cases, now = Date.now()) {
   const alertByVillage = new Map()
   for (const a of alerts) {
     const k = phoneticKey(a.village)
-    if (!alertByVillage.has(k) || a.level === 'alert') alertByVillage.set(k, a.level)
+    const prev = alertByVillage.get(k)
+    if (!prev || (a.level === 'alert' && prev.level !== 'alert') || a.count > prev.count) alertByVillage.set(k, a)
   }
 
   const byVillage = new Map()
@@ -72,10 +101,19 @@ export function villageMapData(cases, now = Date.now()) {
     byVillage.set(k, entry)
   }
 
-  return [...byVillage.values()].map((v, i) => {
-    const radarLevel = alertByVillage.get(v.key)
+  return [...byVillage.values()].map((v) => {
+    const alert = alertByVillage.get(v.key) || null
+    const radarLevel = alert?.level || null
     const severity = radarLevel === 'alert' || v.urgent > 0 ? 'urgent' : radarLevel === 'watch' || v.phc > 0 ? 'phc' : 'home'
-    return { ...v, radarLevel: radarLevel || null, severity, ...hashPos(v.key, i) }
+    const coords = lookupUpCoords(v.village)
+    return {
+      ...v,
+      ...coords,
+      radarLevel,
+      alert,
+      prediction: outbreakPrediction(alert),
+      severity,
+    }
   })
 }
 

@@ -1,7 +1,7 @@
 import { DISCLAIMER, LEVEL, pick, reasonPhrase } from '../lib/phrases.js'
 import { SYMPTOMS } from '../lib/symptoms.js'
 
-export default function ResultCard({ c, lang, onReplay, onNew, onDashboard, online }) {
+export default function ResultCard({ c, lang, onReplay, onNew, online }) {
   const info = LEVEL[c.level]
   const reason = reasonPhrase(c.rule, c.triggers, c.patient)
   const t = (hi, en) => (lang === 'en' ? en : hi)
@@ -39,7 +39,6 @@ export default function ResultCard({ c, lang, onReplay, onNew, onDashboard, onli
       </div>
       <div className="result-actions">
         <button onClick={onReplay}>🔊 {t('दोबारा सुनें', 'Replay')}</button>
-        <button onClick={onDashboard}>{t('ANM डैशबोर्ड', 'ANM dashboard')}</button>
         <button className="primary" onClick={onNew}>➕ {t('नया मरीज़', 'New patient')}</button>
       </div>
     </section>

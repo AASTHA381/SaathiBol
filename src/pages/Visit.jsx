@@ -20,7 +20,7 @@ const NOTICES = {
   'no-speech-api': ['इस ब्राउज़र में आवाज़ पहचान नहीं है — डेमो चल रहा है। Chrome (Android) में खोलिए।', 'This browser has no speech recognition, so a demo is playing. Open in Chrome on Android.'],
 }
 
-export default function Visit({ settings, setSettings, headphones, online, cases, vaccines = {}, goDashboard }) {
+export default function Visit({ settings, setSettings, headphones, online, cases, vaccines = {} }) {
   const [shieldOn, setShieldOn] = useState(false)
   const saathi = useSaathi({
     ptt: settings.ptt,
@@ -72,7 +72,7 @@ export default function Visit({ settings, setSettings, headphones, online, cases
       )}
 
       {resultCase && (
-        <ResultCard c={resultCase} lang={lang} online={online} onReplay={saathi.replay} onNew={saathi.newPatient} onDashboard={goDashboard} />
+        <ResultCard c={resultCase} lang={lang} online={online} onReplay={saathi.replay} onNew={saathi.newPatient} />
       )}
 
       <ReplyBox say={saathi.say} lang={lang} onReplay={saathi.replay} canReplay={status !== 'speaking'} />

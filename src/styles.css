@@ -22,7 +22,7 @@ small { font-weight: 400; color: var(--muted); font-size: 0.75em; }
 h2, h3 { margin: 0; }
 
 .app { max-width: 560px; margin: 0 auto; min-height: 100dvh; padding-bottom: 40px; }
-.chrome { position: sticky; top: 0; z-index: 5; }
+.chrome { position: sticky; top: 0; z-index: 1000; }
 .top { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--brand); color: #fff; }
 .top small { color: #bfe6e1; display: block; }
 .brand { display: flex; gap: 10px; align-items: center; }
@@ -32,7 +32,7 @@ h2, h3 { margin: 0; }
 .net.on { color: #b7f5cc; }
 .net.off { color: #ffd2cc; background: rgba(0,0,0,0.25); }
 
-.tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: #fff; border-bottom: 1px solid var(--line); }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; background: #fff; border-bottom: 1px solid var(--line); }
 .tabs button { border: 0; background: none; padding: 14px 8px; font-size: 1rem; font-weight: 600; border-bottom: 4px solid transparent; position: relative; }
 .tabs button.sel { color: var(--brand); border-bottom-color: var(--brand); }
 .dot-urgent { position: absolute; top: 6px; right: 14%; background: var(--red); color: #fff; font-size: 0.7rem; border-radius: 99px; padding: 1px 7px; }
@@ -145,7 +145,7 @@ h2, h3 { margin: 0; }
 .demo-blurb, .demo-level { font-size: 0.85rem; color: var(--muted); }
 
 /* Picker */
-.picker { position: fixed; inset: 0; background: rgba(16,24,40,0.55); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+.picker { position: fixed; inset: 0; background: rgba(16,24,40,0.55); z-index: 1200; display: flex; align-items: flex-end; justify-content: center; }
 .picker-inner { background: #fff; width: 100%; max-width: 560px; max-height: 94dvh; overflow-y: auto; border-radius: 24px 24px 0 0; padding: 18px 16px 24px; display: flex; flex-direction: column; gap: 10px; }
 .picker-inner h2 { font-size: 1.5rem; }
 .picker-inner h3 { font-size: 1.05rem; margin-top: 8px; color: var(--muted); }
@@ -351,7 +351,40 @@ h2, h3 { margin: 0; }
 .timeline-top { display: flex; justify-content: space-between; align-items: center; }
 
 .shield-open { padding: 12px; border-radius: 14px; border: 1px solid #d9d6fe; background: #f4f3ff; color: #5925dc; font-weight: 700; font-size: 1rem; }
-.shield { position: fixed; inset: 0; z-index: 40; background: #eef6f4; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.shield { position: fixed; inset: 0; z-index: 1200; background: #eef6f4; display: flex; align-items: center; justify-content: center; padding: 20px; }
 .shield-inner { max-width: 440px; width: 100%; background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 24px 20px; display: flex; flex-direction: column; gap: 14px; }
 .shield-badge { align-self: flex-start; background: var(--green-bg); color: var(--green); padding: 5px 12px; border-radius: 99px; font-weight: 700; font-size: 0.9rem; }
 .shield-tips { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 10px; font-size: 1.05rem; line-height: 1.45; }
+
+/* Real Leaflet UP Outbreak Map */
+.leaflet-box { width: 100%; height: 320px; border-radius: 14px; border: 1px solid var(--line); overflow: hidden; z-index: 1; }
+.up-pin-wrap { background: transparent; border: 0; }
+.up-pin { border-radius: 50%; color: #fff; font-weight: 800; font-size: 0.9rem; display: grid; place-items: center; border: 2.5px solid #fff; box-shadow: 0 3px 10px rgba(0,0,0,0.3); cursor: pointer; }
+.up-pin.urgent { background: var(--red); }
+.up-pin.phc { background: var(--amber); color: #3b2300; }
+.up-pin.home { background: var(--green); }
+.up-pin.active-pin { border-color: #12302c; transform: scale(1.12); }
+.up-pin.pulse-pin { animation: pulse 1.5s infinite; }
+.up-popup { font-family: system-ui, sans-serif; font-size: 0.88rem; line-height: 1.4; display: flex; flex-direction: column; gap: 4px; }
+.up-dist { color: #5d7773; font-size: 0.8rem; }
+.up-pred { margin-top: 4px; padding: 6px 8px; border-radius: 8px; font-weight: 600; font-size: 0.82rem; background: #f2f4f7; }
+.up-pred.urgent { background: var(--red-bg); color: #912018; }
+.up-pred.phc { background: var(--amber-bg); color: #7a2e0e; }
+.vmap-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Separate PHC / ANM Doctor Portal (/portal) */
+.portal-app { max-width: 920px; }
+.portal-top { background: #103b4a; }
+.portal-top small { color: #b9dce8; }
+.portal-top-right { display: flex; align-items: center; gap: 8px; }
+.signout-btn { border: 1px solid rgba(255,255,255,0.4); background: rgba(255,255,255,0.12); color: #fff; padding: 6px 12px; border-radius: 10px; font-size: 0.85rem; font-weight: 600; }
+
+.portal-login-page { max-width: 460px; margin: 28px auto; }
+.portal-login { display: flex; flex-direction: column; gap: 14px; padding: 24px 20px; }
+.portal-login h1 { font-size: 1.5rem; margin: 0; }
+.portal-login-badge { align-self: flex-start; background: #e6f4f1; color: var(--brand-dark); font-weight: 700; font-size: 0.85rem; padding: 5px 12px; border-radius: 99px; }
+.login-form { display: flex; flex-direction: column; gap: 12px; }
+.login-form label { display: flex; flex-direction: column; gap: 5px; font-weight: 700; font-size: 0.92rem; }
+.login-form input { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; font: inherit; font-size: 1rem; }
+.demo-creds { background: #f4f7f6; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 0.88rem; display: flex; flex-direction: column; gap: 4px; }
+.demo-creds code { background: #fff; border: 1px solid var(--line); padding: 1px 6px; border-radius: 6px; font-weight: 700; }

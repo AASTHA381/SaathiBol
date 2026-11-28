@@ -53,15 +53,16 @@ describe('Phase 2: households, analytics, village map & CSV', () => {
     expect(summary.lines.length).toBeGreaterThanOrEqual(2)
   })
 
-  it('computes offline village map nodes with severity and coordinates', () => {
+  it('computes real Uttar Pradesh village GPS coordinates with severity and outbreak predictions', () => {
     const nodes = villageMapData(SAMPLE_CASES, NOW)
     expect(nodes).toHaveLength(2)
     const rampur = nodes.find((n) => n.village === 'Rampur')
     const devpur = nodes.find((n) => n.village === 'Devpur')
-    expect(rampur).toMatchObject({ total: 2, severity: 'urgent' })
-    expect(devpur).toMatchObject({ total: 1, severity: 'home' })
-    expect(rampur.x).toBeGreaterThan(0)
-    expect(rampur.y).toBeGreaterThan(0)
+    expect(rampur).toMatchObject({ total: 2, severity: 'urgent', district: 'Rampur, UP' })
+    expect(devpur).toMatchObject({ total: 1, severity: 'home', district: 'Sitapur, UP' })
+    expect(rampur.lat).toBeGreaterThan(26)
+    expect(rampur.lng).toBeGreaterThan(78)
+    expect(rampur.prediction).toBeTruthy()
   })
 
   it('exports privacy-safe CSV masking confidential names and symptoms', () => {

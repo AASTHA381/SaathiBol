@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { createReadStream, existsSync, statSync } from 'node:fs'
 import http from 'node:http'
 import { extname, join, resolve } from 'node:path'
@@ -77,8 +78,31 @@ function serveStatic(res, distDir, urlPath) {
   createReadStream(safeFile).pipe(res)
 }
 
+const DEFAULT_PORTAL_USERS = [
+  { username: 'doctor', password: 'phc123', name: 'Dr. A. Verma', role: 'PHC Medical Officer', block: 'PHC Biswan, Sitapur (UP)' },
+  { username: 'anm', password: 'saathi123', name: 'Kavita Devi', role: 'ANM Supervisor', block: 'Biswan Block, Sitapur (UP)' },
+]
+
+function loadPortalUsers() {
+  if (process.env.PORTAL_USERS) {
+    try {
+      const parsed = JSON.parse(process.env.PORTAL_USERS)
+      if (Array.isArray(parsed) && parsed.length) return parsed
+    } catch { /* fall back to demo accounts */ }
+  }
+  return DEFAULT_PORTAL_USERS
+}
+
 export function createServer({ dbPath = defaultDbPath(), distDir = resolve(process.cwd(), 'dist') } = {}) {
   const store = createStore(dbPath)
+  const users = loadPortalUsers()
+  const sessions = new Map() // token -> user
+
+  const authUser = (req) => {
+    const hdr = req.headers.authorization || ''
+    const token = hdr.startsWith('Bearer ') ? hdr.slice(7).trim() : ''
+    return token ? sessions.get(token) || null : null
+  }
 
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url || '/', 'http://localhost')
@@ -86,6 +110,30 @@ export function createServer({ dbPath = defaultDbPath(), distDir = resolve(proce
     const method = req.method || 'GET'
 
     try {
+      if (pathname === '/api/auth/login' && method === 'POST') {
+        const body = await readJson(req)
+        const uname = String(body.username || '').trim().toLowerCase()
+        const pass = String(body.password || '')
+        const found = users.find((u) => u.username.toLowerCase() === uname && u.password === pass)
+        if (!found) return sendJson(res, 401, { error: 'Invalid username or password' })
+        const token = randomBytes(24).toString('hex')
+        const publicUser = { username: found.username, name: found.name, role: found.role, block: found.block }
+        sessions.set(token, publicUser)
+        return sendJson(res, 200, { ok: true, token, user: publicUser })
+      }
+
+      if (pathname === '/api/auth/me' && method === 'GET') {
+        const user = authUser(req)
+        if (!user) return sendJson(res, 401, { error: 'Not signed in' })
+        return sendJson(res, 200, { ok: true, user })
+      }
+
+      if (pathname === '/api/auth/logout' && method === 'POST') {
+        const hdr = req.headers.authorization || ''
+        if (hdr.startsWith('Bearer ')) sessions.delete(hdr.slice(7).trim())
+        return sendJson(res, 200, { ok: true })
+      }
+
       if (pathname === '/api/health' && method === 'GET') {
         const cases = store.listCases()
         const pendingPhotos = cases.filter((c) => c.photo && !c.patient?.private && (c.photo.status || 'pending') === 'pending').length
