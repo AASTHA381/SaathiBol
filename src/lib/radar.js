@@ -1,3 +1,5 @@
+import { phoneticKey } from './text.js'
+
 // Outbreak radar: looks for clusters of the same kind of illness in one
 // village within a 72-hour window. Rule-based and demo only; it is a prompt
 // for the ANM to look closer, not a diagnosis.
@@ -12,7 +14,7 @@ export const CLUSTERS = {
   respiratory: { symptoms: ['cough', 'cold', 'breathing'], en: 'Cough / breathing', hi: 'खांसी / साँस', icon: '😷' },
 }
 
-const normVillage = (v) => v.trim().toLowerCase()
+const normVillage = (v) => phoneticKey(v)
 
 export function clustersOf(patient) {
   return Object.entries(CLUSTERS)

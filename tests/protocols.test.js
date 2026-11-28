@@ -17,6 +17,7 @@ describe('expanded 23-symptom lexicon', () => {
     ['chehre aur haath mein sujan hai', 'swelling'],
     ['खून की कमी और पीलापन है', 'pallor'],
     ['बच्चे की पसली धंस रही है', 'chest_indrawing'],
+    ['गुड़िया 3 साल पसली धस रही है', 'chest_indrawing'],
     ['raat mein daure pad rahe hain', 'fits'],
     ['bachcha bahut sust hai', 'lethargy'],
     ['दूध नहीं पी रहा', 'unable_to_drink'],

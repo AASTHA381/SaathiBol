@@ -1,4 +1,3 @@
-import DemoPanel from '../components/DemoPanel.jsx'
 import PatientCard from '../components/PatientCard.jsx'
 import PhotoCapture from '../components/PhotoCapture.jsx'
 import ResultCard from '../components/ResultCard.jsx'
@@ -11,8 +10,6 @@ import { findPriorVisits } from '../lib/patients.js'
 import { P, pick } from '../lib/phrases.js'
 import { toggleVaccine } from '../lib/storage.js'
 import { patientVaccineKey } from '../lib/vaccines.js'
-
-const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' })
 
 const NOTICES = {
   'offline-stt': ['इंटरनेट नहीं है, इसलिए आवाज़ पहचान बंद है। आइकन से चुनिए।', 'No internet, so speech recognition is off. Use the icons — rules and saved cases still work offline.'],
@@ -143,8 +140,6 @@ export default function Visit({ settings, setSettings, headphones, online, cases
           🔒 {t('आवाज़ कभी सेव नहीं होती। सिर्फ़ विज़िट का टेक्स्ट इस फ़ोन में रखा जाता है।', 'Audio is never stored. Only the text of the visit is kept on this phone.')}
         </p>
       </section>
-
-      <DemoPanel lang={lang} onPlay={(s) => { toTop(); saathi.playSample(s) }} onNoise={(sc) => { toTop(); saathi.playScript(sc) }} />
 
       {saathi.picker && (
         <SymptomPicker

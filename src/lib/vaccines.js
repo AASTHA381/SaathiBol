@@ -1,4 +1,4 @@
-import { normalize } from './text.js'
+import { normalize, phoneticKey } from './text.js'
 
 // India National Immunization Schedule (NIS 2024) for infants & children (birth to 5 years).
 // Demo reference only, not medical advice.
@@ -51,8 +51,9 @@ export function ageInMonths(p) {
 
 export function patientVaccineKey(p) {
   if (!p?.name) return null
-  const name = p.name.trim().toLowerCase().replace(/\s+/g, ' ')
-  const village = (p.village || '').trim().toLowerCase()
+  const name = phoneticKey(p.name)
+  if (!name) return null
+  const village = p.village ? phoneticKey(p.village) : ''
   return `${name}|${village}`
 }
 

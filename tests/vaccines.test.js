@@ -37,8 +37,10 @@ describe('India NIS 2024 vaccination tracker', () => {
     expect(parseVaccineSpeech('khasra 1')).toContain('mr1')
   })
 
-  it('builds a stable patient vaccine key', () => {
-    expect(patientVaccineKey({ name: 'Geeta', village: 'Rampur' })).toBe('geeta|rampur')
+  it('builds a stable cross-script patient vaccine key (Hindi matches Roman)', () => {
+    expect(patientVaccineKey({ name: 'Geeta', village: 'Rampur' })).toBe(
+      patientVaccineKey({ name: 'गीता', village: 'रामपुर' }),
+    )
     expect(patientVaccineKey({ name: null, village: 'Rampur' })).toBeNull()
   })
 })

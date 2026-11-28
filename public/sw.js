@@ -1,6 +1,6 @@
 // Minimal offline shell: network first, fall back to the cache. Saved cases
 // live in localStorage, so they never depend on the network.
-const CACHE = 'saathibol-shell-v5'
+const CACHE = 'saathibol-shell-v6'
 
 self.addEventListener('install', (e) => {
   e.waitUntil(

@@ -1,11 +1,12 @@
 import { LEVEL_ORDER } from './triage.js'
 import { SAMPLES, SEED_EXTRA, simulate } from './demo.js'
 import { DEMO_PHOTOS } from './demoPhotos.js'
+import { patientVaccineKey } from './vaccines.js'
 
 // Only the *text* of a visit is stored (never audio).
 const KEY = 'saathibol.cases.v1'
 const VAX_KEY = 'saathibol.vaccines.v1'
-const SEEDED_KEY = 'saathibol.seeded.v3'
+const SEEDED_KEY = 'saathibol.seeded.v4'
 const EVENT = 'saathibol:cases'
 const VAX_EVENT = 'saathibol:vaccines'
 
@@ -141,8 +142,9 @@ export function seedDemoCases({ force = false } = {}) {
   write([...read().filter((c) => !c.demo), ...seeds])
   // Seed birth vaccines for demo child Geeta (4y, Rampur) so both Done and Overdue show up.
   const vax = readVaccines()
-  if (!vax['geeta|rampur']) {
-    vax['geeta|rampur'] = ['bcg', 'opv0', 'hepb0', 'opv1', 'penta1']
+  const geetaKey = patientVaccineKey({ name: 'Geeta', village: 'Rampur' })
+  if (geetaKey && !vax[geetaKey]) {
+    vax[geetaKey] = ['bcg', 'opv0', 'hepb0', 'opv1', 'penta1']
     writeVaccines(vax)
   }
 }

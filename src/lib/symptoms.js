@@ -133,14 +133,14 @@ export const SYMPTOMS = {
     hi: 'पीलिया / पीली आँखें',
     rom: 'peeliya',
     en: 'jaundice',
-    patterns: [/\b(?:piliya|jaundice)\b|\bpil[ai]\s+(?:ankh\w*|peshab|twacha|skin|eyes?)\b/, /पीलिया|पीली\s*आंख[^\s,]*|पीला\s*पेशाब|आंख\s*पीली/],
+    patterns: [/\b(?:piliya|jaundice)\b|\bpil[ai]\s+(?:ankh\w*|peshab|twacha|skin|eyes?)\b/, /पीलिया|पिलिया|पीली\s*आंख[^\s,]*|पीला\s*पेशाब|आंख\s*पीली/],
   },
   swelling: {
     icon: '🦵',
     hi: 'सूजन',
     rom: 'sujan',
     en: 'swelling',
-    patterns: [/\b(?:sujan|suj\w*|swell\w*|edema|oedema)\b/, /सूजन|सूज[^\s,]*|स्वेलिंग/],
+    patterns: [/\b(?:sujan|suj\w*|swell\w*|edema|oedema)\b/, /सूजन|सुजन|सूज[^\s,]*|स्वेलिंग/],
   },
   pallor: {
     icon: '🤍',
@@ -154,7 +154,7 @@ export const SYMPTOMS = {
     hi: 'पसली धँसना',
     rom: 'pasli dhasna',
     en: 'chest indrawing',
-    patterns: [/\bpasli\w*\s*(?:dhas\w*|chal\w*|andar)\b|chest\s*indraw\w*/, /पसली\s*(?:धंस[^\s,]*|चल[^\s,]*|अंदर)|छाती\s*धंस[^\s,]*/],
+    patterns: [/\bpasli\w*\s*(?:dhas\w*|dab\w*|chal\w*|andar)\b|chest\s*indraw\w*/, /पसली\s*(?:धं?स[^\s,]*|दब[^\s,]*|चल[^\s,]*|अंदर)|छाती\s*(?:धं?स|दब)[^\s,]*/],
   },
   fits: {
     icon: '⚡',
@@ -196,7 +196,7 @@ export const SYMPTOMS = {
     hi: 'कंपकंपी / ठंड लगना',
     rom: 'kampkampi',
     en: 'chills / shivering',
-    patterns: [/\b(?:kamp\w*|kapkapi|thand\s*lag\w*|shiver\w*|chills?|rigors?)\b/, /कंपकंपी|कपकपी|ठंड\s*लग[^\s,]*|ठिठुर[^\s,]*/],
+    patterns: [/\b(?:kamp\w*|kapkapi|thand\s*lag\w*|shiver\w*|chills?|rigors?)\b/, /कंपकंपी|कपकपी|कंपकपी|कांप[^\s,]*|ठंड\s*लग[^\s,]*|ठिठुर[^\s,]*/],
   },
 }
 

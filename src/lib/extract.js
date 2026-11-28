@@ -264,7 +264,10 @@ export function extract(input) {
   if (nm.name && out.village) {
     // "Sunita Devi Rampur gaon": the village word directly before the keyword is not part of the name.
     const words = nm.name.split(' ')
-    if (words.length > 1 && words[words.length - 1].toLowerCase() === out.village.toLowerCase()) nm.name = words.slice(0, -1).join(' ')
+    if (words.length > 1 && words[words.length - 1].toLowerCase() === out.village.toLowerCase()) {
+      nm.name = words.slice(0, -1).join(' ')
+      nm.ambiguous = false
+    }
   }
   if (nm.name) {
     out.name = nm.name

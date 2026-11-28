@@ -86,3 +86,53 @@ export function detectLangSwitch(input = '') {
 export function titleCase(s) {
   return s.replace(/(^|\s)([a-z])/g, (_, a, b) => a + b.toUpperCase())
 }
+
+// Lightweight Devanagari -> phonetic Latin key so "गीता" matches "Geeta" and
+// "रामपुर" matches "Rampur" across returning-patient lookup, vaccines & radar.
+const DEV_CONSONANTS = {
+  क: 'k', ख: 'kh', ग: 'g', घ: 'gh', ङ: 'ng',
+  च: 'ch', छ: 'chh', ज: 'j', झ: 'jh', ञ: 'n',
+  ट: 't', ठ: 'th', ड: 'd', ढ: 'dh', ण: 'n',
+  त: 't', थ: 'th', द: 'd', ध: 'dh', न: 'n',
+  प: 'p', फ: 'ph', ब: 'b', भ: 'bh', म: 'm',
+  य: 'y', र: 'r', ल: 'l', व: 'v', श: 'sh', ष: 'sh', स: 's', ह: 'h',
+}
+const DEV_VOWELS = {
+  अ: 'a', आ: 'a', इ: 'i', ई: 'i', उ: 'u', ऊ: 'u', ऋ: 'ri', ए: 'e', ऐ: 'ai', ओ: 'o', औ: 'au',
+}
+const DEV_MATRAS = {
+  'ा': 'a', 'ि': 'i', 'ी': 'i', 'ु': 'u', 'ू': 'u', 'ृ': 'ri', 'े': 'e', 'ै': 'ai', 'ो': 'o', 'ौ': 'au',
+}
+
+export function phoneticKey(input = '') {
+  const s = lightNormalize(input)
+  let out = ''
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i]
+    const next = s[i + 1]
+    if (DEV_CONSONANTS[ch]) {
+      out += DEV_CONSONANTS[ch]
+      if (next === '्') {
+        i++ // halant suppresses inherent vowel
+      } else if (DEV_MATRAS[next]) {
+        out += DEV_MATRAS[next]
+        i++
+      } else if (next && (DEV_CONSONANTS[next] || next === 'ं')) {
+        // Keep inherent 'a' before a following consonant or anusvara (e.g. कमला -> kamla, रामपुर -> rampur)
+        out += 'a'
+      }
+    } else if (DEV_VOWELS[ch]) {
+      out += DEV_VOWELS[ch]
+    } else if (ch === 'ं') {
+      out += 'n'
+    } else if (/[a-z0-9\s]/.test(ch)) {
+      out += ch
+    }
+  }
+  return out
+    .replace(/[a-z]+/g, collapseWord)
+    .replace(/w/g, 'v')
+    .replace(/([bcdfghjklmnpqrstvwxyz])a(?=[bcdfghjklmnpqrstvwxyz])/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
