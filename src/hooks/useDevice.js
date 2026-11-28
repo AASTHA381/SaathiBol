@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { loadCases, markSynced, subscribeCases } from '../lib/storage.js'
+import { loadCases, loadVaccines, markSynced, subscribeCases, subscribeVaccines } from '../lib/storage.js'
 import { pushCases } from '../lib/sync.js'
 
 export function useOnline() {
@@ -21,6 +21,12 @@ export function useCases() {
   const [cases, setCases] = useState(loadCases)
   useEffect(() => subscribeCases(setCases), [])
   return cases
+}
+
+export function useVaccines() {
+  const [vaccines, setVaccines] = useState(loadVaccines)
+  useEffect(() => subscribeVaccines(setVaccines), [])
+  return vaccines
 }
 
 // Cases are always saved locally first. Anything not yet synced is pushed

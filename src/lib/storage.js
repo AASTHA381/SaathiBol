@@ -1,10 +1,13 @@
 import { LEVEL_ORDER } from './triage.js'
 import { SAMPLES, SEED_EXTRA, simulate } from './demo.js'
+import { DEMO_PHOTOS } from './demoPhotos.js'
 
 // Only the *text* of a visit is stored (never audio).
 const KEY = 'saathibol.cases.v1'
-const SEEDED_KEY = 'saathibol.seeded.v2'
+const VAX_KEY = 'saathibol.vaccines.v1'
+const SEEDED_KEY = 'saathibol.seeded.v3'
 const EVENT = 'saathibol:cases'
+const VAX_EVENT = 'saathibol:vaccines'
 
 function read() {
   try {
@@ -17,6 +20,51 @@ function read() {
 function write(cases) {
   localStorage.setItem(KEY, JSON.stringify(cases))
   window.dispatchEvent(new Event(EVENT))
+}
+
+function readVaccines() {
+  try {
+    return JSON.parse(localStorage.getItem(VAX_KEY) || '{}')
+  } catch {
+    return {}
+  }
+}
+
+function writeVaccines(map) {
+  localStorage.setItem(VAX_KEY, JSON.stringify(map))
+  window.dispatchEvent(new Event(VAX_EVENT))
+}
+
+export function loadVaccines() {
+  return readVaccines()
+}
+
+export function subscribeVaccines(fn) {
+  const onChange = () => fn(readVaccines())
+  window.addEventListener(VAX_EVENT, onChange)
+  window.addEventListener('storage', onChange)
+  return () => {
+    window.removeEventListener(VAX_EVENT, onChange)
+    window.removeEventListener('storage', onChange)
+  }
+}
+
+export function toggleVaccine(patientKey, vaccineId) {
+  if (!patientKey || !vaccineId) return
+  const map = readVaccines()
+  const list = Array.isArray(map[patientKey]) ? map[patientKey] : []
+  map[patientKey] = list.includes(vaccineId) ? list.filter((id) => id !== vaccineId) : [...list, vaccineId]
+  writeVaccines(map)
+}
+
+export function updateCasePhotoReview(caseId, { status, note }) {
+  write(
+    read().map((c) =>
+      c.id === caseId && c.photo
+        ? { ...c, photo: { ...c.photo, status, note: note ?? c.photo.note ?? '', reviewedAt: new Date().toISOString() } }
+        : c,
+    ),
+  )
 }
 
 export function loadCases() {
@@ -33,7 +81,7 @@ export function subscribeCases(fn) {
   }
 }
 
-export function buildCase({ patient, triage, transcript, source }, extra = {}) {
+export function buildCase({ patient, triage, transcript, source, photo = null }, extra = {}) {
   return {
     id: `c_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
     createdAt: new Date().toISOString(),
@@ -41,6 +89,9 @@ export function buildCase({ patient, triage, transcript, source }, extra = {}) {
     level: triage.level,
     rule: triage.rule,
     triggers: triage.triggers,
+    protocol: triage.protocol ?? null,
+    protocolSource: triage.source ?? null,
+    photo: patient.private ? null : photo, // never store photos on stigma-safe visits
     transcript,
     source,
     synced: false,
@@ -70,16 +121,30 @@ export function seedDemoCases({ force = false } = {}) {
   localStorage.setItem(SEEDED_KEY, '1')
   const now = Date.now()
   const specs = [
-    ...SAMPLES.map((sample, i) => ({ script: sample.script, at: now - (i + 1) * 17 * 60 * 1000 })),
-    ...SEED_EXTRA.map((x) => ({ script: x.script, at: now - x.hoursAgo * 3600 * 1000 })),
+    ...SAMPLES.map((sample, i) => ({
+      script: sample.script,
+      at: now - (i + 1) * 17 * 60 * 1000,
+      photo: sample.id === 'sunita' ? { ...DEMO_PHOTOS.pallor, capturedAt: new Date(now - 17 * 60 * 1000).toISOString() } : null,
+    })),
+    ...SEED_EXTRA.map((x, i) => ({
+      script: x.script,
+      at: now - x.hoursAgo * 3600 * 1000,
+      photo: i === 0 ? { ...DEMO_PHOTOS.rash, capturedAt: new Date(now - x.hoursAgo * 3600 * 1000).toISOString() } : null,
+    })),
   ]
   const seeds = specs
-    .map(({ script, at }) => {
+    .map(({ script, at, photo }) => {
       const finished = simulate(script)
-      return finished && { ...buildCase({ ...finished, source: 'demo' }), createdAt: new Date(at).toISOString(), synced: true, demo: true }
+      return finished && { ...buildCase({ ...finished, source: 'demo', photo }), createdAt: new Date(at).toISOString(), synced: true, demo: true }
     })
     .filter(Boolean)
   write([...read().filter((c) => !c.demo), ...seeds])
+  // Seed birth vaccines for demo child Geeta (4y, Rampur) so both Done and Overdue show up.
+  const vax = readVaccines()
+  if (!vax['geeta|rampur']) {
+    vax['geeta|rampur'] = ['bcg', 'opv0', 'hepb0', 'opv1', 'penta1']
+    writeVaccines(vax)
+  }
 }
 
 export function sortByUrgency(cases) {

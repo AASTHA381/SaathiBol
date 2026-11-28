@@ -3,7 +3,8 @@ import { SAMPLES } from '../lib/demo.js'
 import { backToCapture, emptyPatient, fromPicker, newSession, pickerNow, previewPatient, start, step } from '../lib/engine.js'
 import { P, pick } from '../lib/phrases.js'
 import { scanSensitive } from '../lib/sensitive.js'
-import { buildCase, saveCase } from '../lib/storage.js'
+import { buildCase, loadVaccines, saveCase } from '../lib/storage.js'
+import { ageInMonths, evaluateVaccines, patientVaccineKey } from '../lib/vaccines.js'
 import { createAdapter, realSpeechSupported } from '../speech/index.js'
 import { MicMeter } from '../speech/micMeter.js'
 import { cancelSpeech, checkVoices, getTtsStatus, primeTts, speakText, subscribeTts } from '../speech/tts.js'
@@ -26,8 +27,14 @@ export function useSaathi({ ptt, privateMode, headphonesOk, online }) {
   const [notice, setNotice] = useState(null)
   const [demoActive, setDemoActive] = useState(false)
   const [voice, setVoice] = useState(getTtsStatus)
+  const [photo, setPhotoState] = useState(null)
 
   const sessionRef = useRef(newSession('hi'))
+  const photoRef = useRef(null)
+  const setPhoto = (p) => {
+    photoRef.current = p
+    setPhotoState(p)
+  }
   const adapterRef = useRef(null)
   const [meter] = useState(() => new MicMeter())
   const meterRef = useRef(meter)
@@ -185,9 +192,19 @@ export function useSaathi({ ptt, privateMode, headphonesOk, online }) {
     setExpect(o.expect)
     setTranscript('')
     if (o.finished) {
-      const c = saveCase(buildCase({ ...o.finished, source: mockRef.current ? 'demo' : o.finished.source }))
+      const c = saveCase(
+        buildCase({ ...o.finished, source: mockRef.current ? 'demo' : o.finished.source, photo: photoRef.current }),
+      )
       setResult(c)
-      return { ...o, say: [...o.say, optsRef.current.online ? P.savedOnline : P.savedOffline] }
+      const extraSay = [optsRef.current.online ? P.savedOnline : P.savedOffline]
+      const months = ageInMonths(c.patient)
+      if (months != null) {
+        const key = patientVaccineKey(c.patient)
+        const vax = evaluateVaccines(months, (key && loadVaccines()[key]) || [])
+        if (vax.overdue.length > 0) extraSay.push(P.vaccineOverdue)
+        else if (vax.due.length > 0) extraSay.push(P.vaccineDue)
+      }
+      return { ...o, say: [...o.say, ...extraSay] }
     }
     return o
   }
@@ -391,6 +408,7 @@ export function useSaathi({ ptt, privateMode, headphonesOk, online }) {
     setTranscript('')
     setNotice(null)
     setPicker(false)
+    setPhoto(null)
     setSay([P.greeting])
     lastSayRef.current = [P.greeting]
   }
@@ -414,6 +432,8 @@ export function useSaathi({ ptt, privateMode, headphonesOk, online }) {
     notice,
     demoActive,
     voice,
+    photo,
+    setPhoto,
     testVoice,
     meter,
     begin: () => begin(),

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useCases, useHeadphones, useOfflineReady, useOnline, useSettings, useSync } from './hooks/useDevice.js'
+import { useCases, useHeadphones, useOfflineReady, useOnline, useSettings, useSync, useVaccines } from './hooks/useDevice.js'
 import { seedDemoCases } from './lib/storage.js'
 import Ask from './pages/Ask.jsx'
 import Dashboard from './pages/Dashboard.jsx'
@@ -14,6 +14,7 @@ export default function App() {
   const online = useOnline()
   const offlineReady = useOfflineReady()
   const cases = useCases()
+  const vaccines = useVaccines()
   const sync = useSync(cases, online)
   const headphones = useHeadphones(settings.privateMode)
 
@@ -55,9 +56,9 @@ export default function App() {
       </nav>
       </div>
 
-      {page === 'visit' && <Visit settings={settings} setSettings={setSettings} headphones={headphones} online={online} cases={cases} goDashboard={() => go('anm')} />}
+      {page === 'visit' && <Visit settings={settings} setSettings={setSettings} headphones={headphones} online={online} cases={cases} vaccines={vaccines} goDashboard={() => go('anm')} />}
       {page === 'ask' && <Ask lang={askLang} setLang={setAskLang} />}
-      {page === 'anm' && <Dashboard cases={cases} online={online} sync={sync} privateMode={settings.privateMode} />}
+      {page === 'anm' && <Dashboard cases={cases} vaccines={vaccines} online={online} sync={sync} privateMode={settings.privateMode} />}
     </div>
   )
 }

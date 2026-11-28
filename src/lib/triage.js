@@ -1,47 +1,46 @@
-import { LEVEL, reasonPhrase } from './phrases.js'
+import { LEVEL, mk, reasonPhrase } from './phrases.js'
+import { PROTOCOLS } from './protocols.js'
 
 export const LEVEL_ORDER = { urgent: 0, phc: 1, home: 2 }
 
+const DEFAULT_PROTOCOL = {
+  protocol: mk('सामान्य देखभाल', 'Routine Home Care'),
+  source: 'NHM ASHA Module (Demo)',
+}
+
 // Demo-only, rule-based triage. No AI diagnosis.
-//  1. pregnant + (fever | abdominal pain | bleeding)         -> urgent
-//  2. child < 5 + (fever for 3+ days | breathing difficulty) -> urgent
-//  3. fever for 3+ days (anyone not covered above)           -> PHC visit
-//  4. otherwise                                              -> home care
-// Rule 3 is applied to every age from 5 up (not only adults) so an older
-// child with a long fever is not sent to home care.
+// Evaluates WHO-IMNCI & NHM protocols in priority order (Urgent -> PHC -> Home).
 export function triage(p) {
   const has = (id) => p.symptoms.includes(id)
   const fever = has('fever')
   const child = p.age != null && p.age < 5
   const longFever = fever && p.durationDays != null && p.durationDays >= 3
+  const ctx = { has, fever, child, longFever }
 
   let level = 'home'
   let rule = 'none'
   let triggers = []
+  let protocol = DEFAULT_PROTOCOL.protocol
+  let source = DEFAULT_PROTOCOL.source
 
-  const pregTriggers = ['fever', 'abdominal', 'bleeding'].filter(has)
-  if (p.pregnant === true && pregTriggers.length) {
-    level = 'urgent'
-    rule = 'pregnant_danger'
-    triggers = pregTriggers
-  } else if (child && longFever) {
-    level = 'urgent'
-    rule = 'child_fever'
-    triggers = ['fever']
-  } else if (child && has('breathing')) {
-    level = 'urgent'
-    rule = 'child_breathing'
-    triggers = ['breathing']
-  } else if (longFever) {
-    level = 'phc'
-    rule = 'fever_3d'
-    triggers = ['fever']
+  for (const proto of PROTOCOLS) {
+    const hits = proto.match(p, ctx)
+    if (hits) {
+      level = proto.level
+      rule = proto.id
+      triggers = hits
+      protocol = proto.protocol
+      source = proto.source
+      break
+    }
   }
 
   return {
     level,
     rule,
     triggers,
+    protocol,
+    source,
     reason: reasonPhrase(rule, triggers, p),
     label: LEVEL[level].label,
     action: LEVEL[level].action,

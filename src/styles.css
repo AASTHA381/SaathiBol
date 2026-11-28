@@ -247,3 +247,60 @@ h2, h3 { margin: 0; }
 .answer-actions button { padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: #f0f7f6; font-weight: 700; }
 .answer-card .demo-line { background: #f2f4f7; }
 .net em { font-style: normal; opacity: 0.85; font-size: 0.75rem; }
+
+/* Result protocol citation */
+.result-protocol { font-size: 0.85rem; opacity: 0.9; }
+
+/* Vaccination tracker */
+.vax { display: flex; flex-direction: column; gap: 10px; }
+.vax.has-overdue { border-color: #fda29b; }
+.vax-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.vax-head h2 { font-size: 1.05rem; }
+.vax-speak { border: 1px solid var(--line); background: #f0f7f6; border-radius: 10px; padding: 6px 12px; font-weight: 700; font-size: 0.9rem; }
+.vax-counts { display: flex; flex-wrap: wrap; gap: 6px; }
+.vax-pill { font-size: 0.82rem; font-weight: 700; padding: 4px 10px; border-radius: 99px; }
+.vax-pill.overdue, .chip.vax-overdue { background: var(--red-bg); color: var(--red); border: 1px solid #fda29b; }
+.vax-pill.due { background: var(--amber-bg); color: #b54708; border: 1px solid #fedf89; }
+.vax-pill.done { background: var(--green-bg); color: var(--green); border: 1px solid #abefc6; }
+.vax-mic { padding: 11px 12px; border-radius: 12px; border: 1px solid var(--brand); background: #f0f7f6; font-weight: 700; font-size: 0.92rem; color: var(--brand-dark); }
+.vax-mic.live { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+.vax-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.vax-item { display: grid; grid-template-columns: 1fr auto; gap: 2px 6px; text-align: left; padding: 10px 10px; border-radius: 12px; border: 2px solid var(--line); background: #fff; }
+.vax-item.overdue { border-color: #fda29b; background: var(--red-bg); }
+.vax-item.due { border-color: #fedf89; background: var(--amber-bg); }
+.vax-item.done { border-color: #abefc6; background: var(--green-bg); }
+.vax-name { font-weight: 700; font-size: 0.92rem; }
+.vax-meta { font-size: 0.78rem; color: var(--muted); grid-column: 1; }
+.vax-state { grid-row: 1 / 3; grid-column: 2; align-self: center; font-weight: 800; font-size: 1.05rem; }
+.vax-more { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 8px; font-weight: 600; font-size: 0.9rem; }
+
+/* Photo capture & ANM review queue */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+.photo-box { display: flex; flex-direction: column; gap: 10px; }
+.photo-head h2 { font-size: 1.05rem; }
+.photo-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.photo-tags .chip.sel { border-color: var(--brand); background: #d9f2ee; }
+.photo-btn { padding: 13px; border-radius: 14px; border: 2px dashed var(--brand); background: #f0f7f6; font-weight: 700; color: var(--brand-dark); }
+.photo-preview { display: flex; flex-direction: column; gap: 8px; }
+.photo-preview img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
+.photo-preview-bar { display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+.photo-preview-bar button { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 6px 12px; }
+
+.pq { display: flex; flex-direction: column; gap: 10px; }
+.pq h2 { font-size: 1.1rem; }
+.pq-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.pq-item { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--line); border-radius: 14px; padding: 10px; background: #fff; }
+.pq-item.pending { border-left: 6px solid var(--amber); }
+.pq-item.needs_phc { border-left: 6px solid var(--red); }
+.pq-item.reviewed { border-left: 6px solid var(--green); }
+.pq-img { width: 100%; max-height: 160px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+.pq-body { display: flex; flex-direction: column; gap: 6px; }
+.pq-top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pq-label { font-size: 0.9rem; font-weight: 600; }
+.pq-status { text-transform: capitalize; font-weight: 700; }
+.pq-status.pending { color: #b54708; }
+.pq-status.needs_phc { color: var(--red); }
+.pq-status.reviewed { color: var(--green); }
+.pq-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.pq-actions .pill { padding: 8px 12px; font-size: 0.85rem; }
+.pq-note input { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 0.9rem; }

@@ -1,5 +1,6 @@
 import { LEVEL, agePhrase } from '../lib/phrases.js'
 import { SYMPTOMS } from '../lib/symptoms.js'
+import { ageInMonths, evaluateVaccines, patientVaccineKey } from '../lib/vaccines.js'
 
 function ago(iso) {
   const m = Math.round((Date.now() - new Date(iso)) / 60000)
@@ -9,10 +10,13 @@ function ago(iso) {
 }
 
 // Shown as soon as a spoken name matches a saved visit.
-export default function ReturningCard({ visits, lang }) {
+export default function ReturningCard({ visits, lang, vaccines = {} }) {
   const last = visits[0]
   const p = last.patient
   const age = agePhrase(p)
+  const months = ageInMonths(p)
+  const vaxKey = patientVaccineKey(p)
+  const vax = months != null ? evaluateVaccines(months, (vaxKey && vaccines[vaxKey]) || []) : null
   const t = (hi, en) => (lang === 'en' ? en : hi)
   return (
     <section className={`returning ${last.level}`} aria-label="Returning patient">
@@ -25,6 +29,9 @@ export default function ReturningCard({ visits, lang }) {
         {age && <span>· {age[lang === 'en' ? 'en' : 'hi']}</span>}
         {p.village && <span>· 📍 {p.village}</span>}
         {p.pregnant && <span>· 🤰 {t('गर्भवती थीं', 'was pregnant')}</span>}
+        {vax && vax.overdue.length > 0 && (
+          <span className="vax-pill overdue">💉 {vax.overdue.length} {t('टीके बाकी', 'vaccines overdue')}</span>
+        )}
       </div>
       <div className="chips">
         {p.symptoms.map((id) => (

@@ -1,12 +1,16 @@
 import DemoPanel from '../components/DemoPanel.jsx'
 import PatientCard from '../components/PatientCard.jsx'
+import PhotoCapture from '../components/PhotoCapture.jsx'
 import ResultCard from '../components/ResultCard.jsx'
 import ReturningCard from '../components/ReturningCard.jsx'
 import SymptomPicker from '../components/SymptomPicker.jsx'
+import VaccineCard from '../components/VaccineCard.jsx'
 import { LevelMeter, MicButton, RecordingBadge, ReplyBox } from '../components/Voice.jsx'
 import { useSaathi } from '../hooks/useSaathi.js'
 import { findPriorVisits } from '../lib/patients.js'
 import { P, pick } from '../lib/phrases.js'
+import { toggleVaccine } from '../lib/storage.js'
+import { patientVaccineKey } from '../lib/vaccines.js'
 
 const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' })
 
@@ -16,7 +20,7 @@ const NOTICES = {
   'no-speech-api': ['इस ब्राउज़र में आवाज़ पहचान नहीं है — डेमो चल रहा है। Chrome (Android) में खोलिए।', 'This browser has no speech recognition, so a demo is playing. Open in Chrome on Android.'],
 }
 
-export default function Visit({ settings, setSettings, headphones, online, cases, goDashboard }) {
+export default function Visit({ settings, setSettings, headphones, online, cases, vaccines = {}, goDashboard }) {
   const saathi = useSaathi({ ptt: settings.ptt, privateMode: settings.privateMode, headphonesOk: headphones.ok, online })
   const { lang, status, running } = saathi
   const t = (hi, en) => (lang === 'en' ? en : hi)
@@ -92,9 +96,20 @@ export default function Visit({ settings, setSettings, headphones, online, cases
         </>
       )}
 
-      {prior.length > 0 && !resultCase && <ReturningCard visits={prior} lang={lang} />}
+      {prior.length > 0 && !resultCase && <ReturningCard visits={prior} lang={lang} vaccines={vaccines} />}
 
       <PatientCard patient={saathi.patient} lang={lang} privateMode={settings.privateMode} live={Boolean(live)} />
+
+      <VaccineCard
+        patient={saathi.patient}
+        lang={lang}
+        administered={(patientVaccineKey(saathi.patient) && vaccines[patientVaccineKey(saathi.patient)]) || []}
+        onToggle={toggleVaccine}
+      />
+
+      {!resultCase && (
+        <PhotoCapture photo={saathi.photo} onChange={saathi.setPhoto} lang={lang} disabled={Boolean(saathi.patient.private)} />
+      )}
 
       <section className="card controls">
         <div className="control">

@@ -154,6 +154,9 @@ export const P = {
   savedOffline: mk('केस सेव हो गया। इंटरनेट आने पर भेजेंगे।', 'Case save ho gaya. Internet aane par bhejenge.', 'Case saved. It will be sent when you are online.'),
   paused: mk('माइक दबाइए और बोलिए।', 'Mic dabaiye aur boliye.', 'Press the mic and speak.'),
   headphones: mk('प्राइवेट मोड: हेडफ़ोन लगाइए।', 'Private mode: headphone lagaiye.', 'Private mode: please connect headphones.'),
+  vaccineOverdue: mk('इस बच्चे के कुछ टीके देरी से बाकी हैं।', 'Is bachche ke kuch teeke deri se baaki hain.', 'This child has overdue vaccines.'),
+  vaccineDue: mk('इस बच्चे का टीका अभी लगना है।', 'Is bachche ka teeka abhi lagna hai.', 'This child has a vaccine due now.'),
+  vaccineAllDone: mk('इस उम्र के सभी टीके लग चुके हैं।', 'Is umar ke sabhi teeke lag chuke hain.', 'All vaccines for this age are done.'),
 }
 
 export const DISCLAIMER = mk('डेमो है, चिकित्सा सलाह नहीं।', 'Demo hai, medical salah nahi.', 'Demo only, not medical advice')
@@ -184,12 +187,30 @@ export function reasonPhrase(rule, triggers = [], p = {}) {
   switch (rule) {
     case 'pregnant_danger':
       return mk(`गर्भवती हैं, साथ में ${trig.hi}`, `Garbhvati hain, saath mein ${trig.rom}`, `Pregnant with ${trig.en}`)
+    case 'newborn_danger':
+      return mk(`नवजात में ख़तरे का संकेत: ${trig.hi}`, `Navjaat mein khatre ka sanket: ${trig.rom}`, `Newborn danger sign: ${trig.en}`)
+    case 'child_danger':
+      return mk(`5 साल से छोटे बच्चे में ख़तरे का संकेत: ${trig.hi}`, `Chhote bachche mein khatre ka sanket: ${trig.rom}`, `Child under 5 danger sign: ${trig.en}`)
     case 'child_fever':
       return mk('5 साल से छोटे बच्चे को 3 दिन या ज़्यादा से बुखार', 'Paanch saal se chhote bachche ko 3+ din se bukhaar', 'Child under 5 with fever for 3 or more days')
     case 'child_breathing':
       return mk('5 साल से छोटे बच्चे को साँस की तकलीफ़', 'Paanch saal se chhote bachche ko saans ki takleef', 'Child under 5 with trouble breathing')
+    case 'adult_danger':
+      return mk(`गंभीर संकेत: ${trig.hi}`, `Gambhir sanket: ${trig.rom}`, `Emergency sign: ${trig.en}`)
+    case 'child_dehydration':
+      return mk('5 साल से छोटे बच्चे को दस्त और उल्टी', 'Chhote bachche ko dast aur ulti', 'Child under 5 with diarrhoea and vomiting')
+    case 'malaria_suspect':
+      return mk('कंपकंपी के साथ बुखार — मलेरिया जाँच ज़रूरी', 'Kampkampi ke saath bukhaar — malaria jaanch', 'Fever with chills — malaria test needed')
     case 'fever_3d':
       return mk(`${p.durationDays} दिन से बुखार`, `${p.durationDays} din se bukhaar`, `Fever for ${p.durationDays} days`)
+    case 'severe_anemia':
+      return mk(`खून की कमी के संकेत (${trig.hi})`, `Khoon ki kami ke sanket (${trig.rom})`, `Signs of anaemia (${trig.en})`)
+    case 'jaundice_check':
+      return mk('पीलिया के संकेत — पीएचसी में जाँच कराइए', 'Peeliya ke sanket — PHC mein jaanch', 'Signs of jaundice — check at PHC')
+    case 'uti_suspect':
+      return mk('पेशाब में जलन — पीएचसी में जाँच कराइए', 'Peshab mein jalan — PHC mein jaanch', 'Painful urination — check at PHC')
+    case 'tb_screen':
+      return mk('लंबे समय से खांसी / रात में पसीना — जाँच कराइए', 'Lambi khaansi / raat mein pasina — jaanch', 'Prolonged cough / night sweats — check at PHC')
     default:
       return mk('ख़तरे का कोई संकेत नहीं मिला', 'Khatre ka koi sanket nahi mila', 'No danger sign found')
   }
