@@ -55,7 +55,7 @@ export default function Ask({ lang, setLang }) {
           const data = await apiRes.json()
           if (data.answer && !data.keyNotSet && data.source !== 'local-safety') {
             res = {
-              title: { hi: `AI सहायक (${data.source || 'cloud'})`, en: `AI Assistant (${data.source || 'cloud'})` },
+              title: { hi: 'AI सहायक', en: 'AI Assistant' },
               answer: { hi: data.answer, en: data.answer },
               source: 'cloud',
               model: data.model || '',
