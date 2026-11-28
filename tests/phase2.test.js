@@ -88,6 +88,12 @@ describe('Phase 2: expanded 17-topic offline NHM/WHO Q&A with TF-IDF', () => {
     ['हाथीपांव की दवा और देखभाल', 'lymphatic_filariasis'],
     ['परिवार नियोजन के लिए कॉपर टी', 'family_planning'],
     ['free sputum test dots', 'tuberculosis'], // matched via TF-IDF keywords
+    ['बवासीर में खून आ रहा है', 'piles'],
+    ['hemorrhoids piles care', 'piles'],
+    ['सांप ने काट लिया क्या करें', 'snake_dog_bite'],
+    ['bp aur sugar ki jaanch', 'ncd_bp_sugar'],
+    ['dengue bukhaar ke lakshan', 'dengue'],
+    ['लू लग गई है क्या करें', 'heatstroke'],
   ])('matches %s -> %s', (q, id) => {
     const res = answerLocal(q)
     expect(res.matched).toBe(true)
@@ -96,5 +102,29 @@ describe('Phase 2: expanded 17-topic offline NHM/WHO Q&A with TF-IDF', () => {
 
   it('still refuses to guess on unrelated questions', () => {
     expect(answerLocal('kal cricket match kaun jeeta').matched).toBe(false)
+  })
+})
+
+describe('edge & adversarial extraction fixes', () => {
+  it('parses "104 degree" as fever temperature, not age 104', async () => {
+    const { extract } = await import('../src/lib/extract.js')
+    const ex = extract('104 degree')
+    expect(ex.tempValue).toBe(104)
+    expect(ex.age).toBeNull()
+    expect(ex.symptoms).toContain('fever')
+  })
+
+  it('redacts bawasir / piles and never turns masked symbols or filler words into a patient name', async () => {
+    const { newSession, start, step } = await import('../src/lib/engine.js')
+    const { scanSensitive } = await import('../src/lib/sensitive.js')
+    expect(scanSensitive('रमेश को बवासीर है').found).toBe(true)
+    expect(scanSensitive('रमेश को बवासीर है').text).not.toMatch(/बवासीर/)
+
+    const hiv = step(start(newSession('hi')).s, { text: 'HIV hai', confidence: 0.9 })
+    expect(hiv.s.patient.private).toBe(true)
+    expect(hiv.s.patient.name).toBeNull()
+
+    const { extract } = await import('../src/lib/extract.js')
+    expect(extract('वही है').name).toBeNull()
   })
 })

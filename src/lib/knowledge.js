@@ -177,6 +177,56 @@ export const ENTRIES = [
       'Spacing children by at least three years keeps both mother and baby safer. Condoms, Chhaya pills, Antara injections and Copper-T are available free and confidentially at the PHC.',
     ),
   },
+  {
+    id: 'piles',
+    title: ans('बवासीर (पाइल्स)', 'Piles / Haemorrhoids'),
+    patterns: [/bawasir|bavasir|piles|h[ae]morr?h?oids?|बवासीर|बवासिर|पाइल्स|मस्से|mal\s*(?:me\s*|mein\s*)?khun|मल\s*(?:में\s*)?खून|kabz|कब्ज़|कब्ज/],
+    keywords: 'piles bawasir hemorrhoids constipation bleeding stool fibre water sitz bath confidential phc',
+    answer: ans(
+      'खूब पानी पिएँ और हरी सब्ज़ी, फल व रेशेदार खाना खाएँ। झोलाछाप से इलाज न कराएँ। शौच में खून, ज़्यादा दर्द या कमज़ोरी हो तो गोपनीय रूप से पीएचसी या सीएचसी डॉक्टर को दिखाएँ।',
+      'Drink plenty of water and eat green vegetables, fruit and high-fibre foods. Avoid unqualified quacks. For bleeding with stool, severe pain or weakness, refer discreetly to the PHC or CHC doctor.',
+    ),
+  },
+  {
+    id: 'snake_dog_bite',
+    title: ans('साँप या कुत्ते का काटना', 'Snakebite or dog bite'),
+    patterns: [/sanp|saamp|snake\s*bite|सांप|साँप|kutt[ae]\s*(?:ne\s*)?kat|dog\s*bite|rabies|कुत्त[ेा]\s*(?:ने\s*)?काट|रेबीज/],
+    keywords: 'snakebite snake dog bite rabies anti-venom arv soap water emergency hospital phc',
+    answer: ans(
+      'साँप काटे तो झाड़-फूँक में समय न गँवाएँ, अंग को हिलाएँ नहीं और तुरंत अस्पताल ले जाएँ। कुत्ता काटे तो घाव को 15 मिनट साबुन और बहते पानी से धोएँ और पीएचसी में रेबीज़ का टीका लगवाएँ।',
+      'For a snakebite, do not waste time on faith healers, keep the limb still and rush to the hospital for anti-venom. For a dog bite, wash the wound with soap and running water for 15 minutes and get the rabies vaccine at the PHC.',
+    ),
+  },
+  {
+    id: 'ncd_bp_sugar',
+    title: ans('बी.पी. और शुगर की जाँच', 'High BP and diabetes'),
+    patterns: [/\bbp\b|blood\s*pressure|hypertension|उच्च\s*रक्तचाप|बी\.?पी\.?|sugar|diabet\w*|शुगर|मधुमेह/],
+    keywords: 'high blood pressure hypertension diabetes sugar ncd screening 30 plus salt medicine hwc phc',
+    answer: ans(
+      'तीस साल से ऊपर के हर व्यक्ति की बी.पी. और शुगर की मुफ़्त जाँच आयुष्मान आरोग्य मंदिर या पीएचसी पर होती है। नमक और मीठा कम खाएँ, रोज़ टहलें, और डॉक्टर की दवा बिना छोड़े समय से लें।',
+      'Everyone over 30 can get free blood pressure and sugar screening at the Ayushman Arogya Mandir or PHC. Cut down on salt and sugar, walk daily, and take prescribed medicines regularly without skipping.',
+    ),
+  },
+  {
+    id: 'dengue',
+    title: ans('डेंगू बुखार', 'Dengue fever'),
+    patterns: [/dengu\w*|डेंगू|haddi\s*tod|हड्डी\s*तोड़|platelet|प्लेटलेट/],
+    keywords: 'dengue high fever joint pain eye pain rash mosquito standing water fluids bleeding danger phc',
+    answer: ans(
+      'तेज़ बुखार के साथ बदन व आँखों के पीछे दर्द या दाने हों तो डेंगू हो सकता है। खूब पानी व ओआरएस पिएँ और कूलर-गमलों में पानी जमा न होने दें। खून आए, लगातार उल्टी या कमज़ोरी हो तो तुरंत पीएचसी ले जाएँ।',
+      'High fever with body ache, pain behind the eyes or rash may be dengue. Give plenty of fluids and ORS, and empty standing water around the house. For bleeding, persistent vomiting or severe weakness, go to the PHC at once.',
+    ),
+  },
+  {
+    id: 'heatstroke',
+    title: ans('लू लगना (गर्मी)', 'Heatstroke / Loo'),
+    patterns: [/\blu\b|loo\s*lag|heat\s*stroke|लू\s*लग|गर्मी\s*लग|dhoop|धूप/],
+    keywords: 'heatstroke loo summer dehydration shade ors wet cloth fever unconscious phc',
+    answer: ans(
+      'लू लगे तो व्यक्ति को छाया में लिटाएँ, गीले कपड़े से शरीर पोंछें और थोड़ा-थोड़ा पानी या ओआरएस पिलाएँ। अगर बेहोशी, बहुत तेज़ बुखार या उल्टी हो तो तुरंत पीएचसी या अस्पताल ले जाएँ।',
+      'Move the person to shade, sponge the body with cool wet cloth, and give sips of water or ORS. If unconscious, very high fever or vomiting, rush to the PHC or hospital immediately.',
+    ),
+  },
 ]
 
 export const FALLBACK = {

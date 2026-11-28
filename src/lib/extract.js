@@ -31,13 +31,13 @@ const DURATION_PATTERNS = [
 const NAME_STOP_PARTICLES = new Set(['ko', 'ki', 'ka', 'ke', 'ne', 'se', 'ka', 'को', 'की', 'का', 'के', 'ने', 'से'])
 const NAME_STOP = new Set([
   ...NAME_STOP_PARTICLES,
-  'mein', 'me', 'main', 'hai', 'hain', 'he', 'h', 'tha', 'thi', 'hu', 'hun', 'hon', 'ye', 'yeh', 'ya', 'aur', 'and', 'is', 'the', 'a',
+  'mein', 'me', 'main', 'hai', 'hain', 'he', 'h', 'tha', 'thi', 'hu', 'hun', 'hon', 'ye', 'yeh', 'ya', 'aur', 'and', 'is', 'the', 'a', 'vahi', 'wahi', 'ab', 'sab',
   'age', 'umar', 'umr', 'sal', 'year', 'years', 'din', 'dino', 'day', 'days', 'hafta', 'hafte', 'week', 'mahine', 'mahina', 'naam', 'nam', 'name',
   'marez', 'patient', 'pregnant', 'mahila', 'aurat', 'ladki', 'ladka', 'admi', 'purush', 'bachcha', 'bachchi', 'baby', 'bimar', 'bimari',
   'takleef', 'taklif', 'pareshani', 'problem', 'dard', 'kal', 'aj', 'parson', 'subah', 'kai', 'kuch', 'bahut', 'tez', 'halka', 'nahi', 'nhi',
   'pet', 'pait', 'sar', 'sir', 'badan', 'sans', 'dam', 'body', 'head', 'stomach', 'belly', 'jod', 'khun', 'rakt', 'garbh', 'bimar',
   'gaon', 'gav', 'gao', 'gram', 'village', 'गांव', 'ग्राम',
-  'में', 'मैं', 'है', 'हैं', 'था', 'थी', 'हूं', 'हूँ', 'ये', 'यह', 'या', 'और', 'उम्र', 'साल', 'वर्ष', 'दिन', 'हफ्ते', 'महीने', 'नाम', 'मरीज',
+  'में', 'मैं', 'है', 'हैं', 'था', 'थी', 'हूं', 'हूँ', 'ये', 'यह', 'या', 'और', 'वही', 'वैसा', 'अब', 'सब', 'उम्र', 'साल', 'वर्ष', 'दिन', 'हफ्ते', 'महीने', 'नाम', 'मरीज',
   'महिला', 'औरत', 'लडकी', 'लडका', 'आदमी', 'पुरुष', 'बच्चा', 'बच्ची', 'बीमार', 'तकलीफ', 'दर्द', 'कल', 'आज', 'परसों', 'सुबह', 'कई', 'कुछ',
   'बहुत', 'तेज', 'हल्का', 'नहीं', 'पेट', 'सिर', 'सर', 'बदन', 'सांस', 'दम', 'खून', 'गर्भवती',
   ...YES_WORDS,
@@ -124,6 +124,7 @@ export function extractName(input) {
   for (const raw of tokens) {
     const tok = collapseWord(raw)
     if (/\d/.test(tok)) { stoppedBy = 'digit'; break }
+    if (!/\p{L}/u.test(raw)) continue // skip masked symbols like ••• or stray punctuation
     if (NAME_STOP.has(tok) || isNumberWord(tok) || tokenIsLexicon(tok)) { stoppedBy = tok; break }
     name.push(raw)
   }
@@ -230,8 +231,8 @@ export function extract(input) {
   out.symptoms = symptoms
   out.denied = denied
 
-  // Explicit temperature, e.g. "102 degree"
-  const deg = t.match(rx(`(\\d{2,3}(?:\\.\\d)?)\\s*(?:degree|digri|dig\\p{L}*|°|f(?!${L})|c(?!${L})|fahrenheit|डिग्री)`))
+  // Explicit temperature, e.g. "102 degree" (note: normalize collapses "degree" -> "degri")
+  const deg = t.match(rx(`(\\d{2,3}(?:\\.\\d)?)\\s*(?:degree|degri|digri|dig\\p{L}*|°|f(?!${L})|c(?!${L})|fahrenheit|डिग्री)`))
   if (deg) {
     Object.assign(out, tempFrom(parseFloat(deg[1])))
     mark(used, deg)
@@ -332,7 +333,7 @@ export function parseNameAnswer(input) {
   const nm = extractName(input)
   if (nm.name) return nm.name
   const t = lightNormalize(input).replace(/,/g, ' ').trim()
-  const toks = t.split(/\s+/).filter((w) => w && !NAME_STOP.has(collapseWord(w)) && !NAME_FILLER.has(collapseWord(w)))
+  const toks = t.split(/\s+/).filter((w) => w && /\p{L}/u.test(w) && !NAME_STOP.has(collapseWord(w)) && !NAME_FILLER.has(collapseWord(w)))
   return toks.length && toks.length <= 4 ? titleCase(toks.join(' ')) : null
 }
 

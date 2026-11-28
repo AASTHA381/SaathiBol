@@ -12,6 +12,7 @@ const PATTERNS = [
   /\b(?:nasbandi|contracep\w*|family\s*planning|copper\s*t|condom|abortion|garbhpat)\b|नसबंदी|परिवार\s*नियोजन|गर्भनिरोध[\p{L}\p{M}]*|कॉपर\s*टी|कंडोम|गर्भपात/giu,
   /\b(?:hinsa|violence|abuse|maar\s*peet|mar\s*pit)\b|हिंसा|मार\s*पीट|मारपीट/giu,
   /\b(?:safed\s*paani|white\s*discharge|mahavari|periods?|menstru\w*)\b|सफ़ेद\s*पानी|सफेद\s*पानी|माहवारी|मासिक\s*धर्म/giu,
+  /\b(?:bawasir|bavasir|piles|h[ae]morr?h?oids?|fissure|masse)\b|बवासीर|बवासिर|पाइल्स|मस्से/giu,
 ]
 
 export const MASK = '•••'
