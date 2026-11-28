@@ -24,7 +24,8 @@ function CaseCard({ c, privateMode }) {
     <li className={`case ${c.level}`}>
       <button className="case-head" onClick={() => setOpen(!open)} aria-expanded={open}>
         <span className={`badge ${c.level}`}>{LEVEL[c.level].label.en}</span>
-        <span className="case-name">{p.name ? (privateMode ? maskName(p.name) : p.name) : 'Unnamed patient'}</span>
+        <span className="case-name">{p.name ? (privateMode || p.private ? maskName(p.name) : p.name) : 'Unnamed patient'}
+          {p.private && <span className="badge private lock">🔒 Confidential</span>}</span>
         <span className="case-age">{age ? age.en : ''}{p.pregnant ? ' · 🤰' : ''}{p.village ? ` · 📍 ${p.village}` : ''}</span>
         <span className="case-time">{ago(c.createdAt)}</span>
       </button>
@@ -44,7 +45,8 @@ function CaseCard({ c, privateMode }) {
           <p><strong>Why:</strong> {reason.en}</p>
           {p.denied.length > 0 && <p><strong>Not present:</strong> {p.denied.map((id) => SYMPTOMS[id].en).join(', ')}</p>}
           {p.tempLevel && <p><strong>Fever:</strong> {p.tempLevel}{p.tempValue ? ` (${p.tempValue})` : ''}</p>}
-          {c.transcript?.length > 0 && (
+          {p.private && <p><strong>Private matter:</strong> details are not stored or shown. Follow up discreetly and in person.</p>}
+          {!p.private && c.transcript?.length > 0 && (
             <p><strong>Said (text only):</strong> {c.transcript.map((x) => `“${x}”`).join(' → ')}</p>
           )}
           <p className="demo-line"><strong>Demo only, not medical advice</strong></p>

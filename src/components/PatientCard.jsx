@@ -54,6 +54,7 @@ export default function PatientCard({ patient: p, lang, privateMode, live }) {
       <Row label="गर्भावस्था" sub="Pregnancy" filled={p.pregnant != null}>
         {p.pregnant ? '🤰 ' + (lang === 'en' ? 'Pregnant' : 'गर्भवती') : lang === 'en' ? 'Not pregnant' : 'गर्भवती नहीं'}
       </Row>
+      {p.private && <div className="private-note">🔒 {lang === 'en' ? 'Private matter: kept confidential' : 'निजी बात: गोपनीय रखी गई'}</div>}
       {(temp || p.denied.length > 0) && (
         <div className="extras">
           {temp && <span className="chip soft">🌡️ {lang === 'en' ? temp[1] : temp[0]} {p.tempValue ? `(${p.tempValue})` : ''}</span>}

@@ -1,6 +1,5 @@
-// Optional cloud Q&A. Nothing here is required to run the app: without a key
-// configured the panel shows a "key not set" message and everything else keeps
-// working. Set VITE_QA_API_URL (and optionally VITE_QA_API_KEY) at build time;
+// Optional cloud Q&A. Nothing here is required: without a key the Ask page
+// answers from the on-device knowledge base (src/lib/knowledge.js) instead. Set VITE_QA_API_URL (and optionally VITE_QA_API_KEY) at build time;
 // the endpoint receives POST { question, lang } and returns { answer }.
 // See .env.example.
 

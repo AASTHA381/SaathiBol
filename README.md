@@ -49,7 +49,15 @@ Privacy: a recording indicator is shown whenever the mic is open, audio is only 
 
 - **Outbreak radar** (dashboard): flags 3+ similar cases (diarrhoea/vomiting, fever, cough/breathing) from one village within 72 hours as an *ALERT*, and 2 as *Watch*. The village is picked up from speech ("Rampur gaon", "रामपुर गांव"), asked as a last follow-up if unknown, or tapped in the icon picker. Cases without a village are counted but not placed. Village names are matched as spoken, so "Rampur" and "रामपुर" are different villages. Demo cases are re-created fresh with *Add demo cases*, which keeps them inside the 72-hour window.
 - **Returning-patient lookup** (visit screen): as soon as a spoken name matches a saved visit (same village when both are known), a card shows the last triage level, age, village, symptoms and pregnancy status. It is a reminder only; today's condition is still asked.
-- **Ask a health question** (visit screen): optional cloud Q&A by voice or one tap. It needs `VITE_QA_API_URL` (see `.env.example`); without it the panel shows "key not set" and nothing else is affected. Only question text is sent, never audio.
+- **Ask a health question** (Ask tab): by voice or one tap. It answers from an on-device knowledge base (ORS, child diarrhoea and fever, fast breathing counts, pregnancy and newborn danger signs, anaemia, vaccination, hygiene) in Hindi or English, speaks the answer, and works offline with no key. If `VITE_QA_API_URL` is set (see `.env.example`) ordinary questions try the cloud first and fall back to the on-device answer; sensitive questions never leave the phone. Unknown questions get an honest "no ready answer", never a guess.
+- **Stigma-safe records and questions:** HIV/STI, TB, mental health, family planning, menstrual and violence terms are spotted and replaced with ••• *before* anything is read back, extracted, shown or stored (`src/lib/sensitive.js`). The visit only carries a neutral "private matter" flag; the app does not probe further around it, the dashboard always masks that name and shows no transcript, and the picker has a 🔒 "private matter" button. Follow-up questions use neutral wording and can be answered by tapping Yes/No.
+
+## If you cannot hear Saathi
+
+- Press **🔊 Test voice** on the Visit tab. It shows the voice in use.
+- No Hindi voice installed: replies are read in Roman Hindi by an English voice, and a notice says so. Install a Hindi voice in the device's speech settings for better quality.
+- If the browser accepts the text but plays nothing (silent switch, volume, muted tab), a warning with a Test button appears. Browsers only allow speech after a tap, so Saathi unlocks audio on every tap.
+- The text is always shown on screen, and *Private mode* deliberately stays silent until headphones are confirmed.
 
 ## Triage rules (demo)
 
@@ -69,6 +77,7 @@ src/lib/engine.js      pure dialogue state machine: step(session, utterance) -> 
 src/lib/extract.js     Hindi / Hinglish / Devanagari parsing: name, age, symptoms, duration, pregnancy
 src/lib/triage.js      the rule table
 src/lib/phrases.js     every spoken sentence in Hindi (Devanagari + Roman) and English, all under 15 words
+src/lib/knowledge.js   offline health Q&A;  src/lib/sensitive.js stigma-safe redaction
 src/lib/radar.js       outbreak clustering;  src/lib/patients.js returning-patient lookup;  src/lib/cloudQa.js optional cloud Q&A
 src/lib/storage.js     localStorage cases and offline queue;  src/lib/sync.js is the (stub) upload
 src/speech/            swappable speech-to-text adapters, TTS, mic level meter

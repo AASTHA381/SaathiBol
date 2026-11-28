@@ -22,9 +22,10 @@ export default function SymptomPicker({ lang, villages = [], reason, onSubmit, o
   const [band, setBand] = useState(null)
   const [pregnant, setPregnant] = useState(false)
   const [village, setVillage] = useState(null)
+  const [priv, setPriv] = useState(false)
   const t = (hi, en) => (lang === 'en' ? en : hi)
   const toggle = (id) => setSymptoms((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))
-  const ready = symptoms.length > 0 && band
+  const ready = (symptoms.length > 0 || priv) && band
   const showPregnant = band && band.label !== '0-4'
 
   return (
@@ -42,6 +43,10 @@ export default function SymptomPicker({ lang, villages = [], reason, onSubmit, o
             </button>
           ))}
         </div>
+
+        <button className={`pill wide private-toggle ${priv ? 'sel' : ''}`} onClick={() => setPriv(!priv)} aria-pressed={priv}>
+          🔒 {t('निजी बात (नाम नहीं लिखा जाएगा)', 'A private matter (no details recorded)')}
+        </button>
 
         <h3>{t('2. उम्र', '2. Age')}</h3>
         <div className="pill-row">
@@ -87,7 +92,7 @@ export default function SymptomPicker({ lang, villages = [], reason, onSubmit, o
 
         <div className="picker-actions">
           {canVoice && <button onClick={onCancel}>{t('← बोलकर बताऊँ', '← Use voice')}</button>}
-          <button className="primary" disabled={!ready} onClick={() => onSubmit({ symptoms, durationDays: days, ageBand: band, pregnant: showPregnant && pregnant, village })}>
+          <button className="primary" disabled={!ready} onClick={() => onSubmit({ symptoms, durationDays: days, ageBand: band, pregnant: showPregnant && pregnant, village, private: priv })}>
             {t('आगे बढ़ें ✓', 'Continue ✓')}
           </button>
         </div>

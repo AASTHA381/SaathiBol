@@ -59,6 +59,7 @@ export function confirmPhrase(p) {
     parts.push(sym || dur)
   }
   if (p.pregnant) parts.push(mk('गर्भवती', 'garbhvati', 'pregnant'))
+  if (p.private) parts.push(mk('एक निजी बात', 'ek nijee baat', 'a private matter'))
   const body = compose(parts.length ? parts : [mk('', '', '')], ', ')
   return mk(`${body.hi}। सही है?`, `${body.rom}. Sahi hai?`, `${body.en}. Is that correct?`)
 }

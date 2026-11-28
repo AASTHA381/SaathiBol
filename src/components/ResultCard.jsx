@@ -16,6 +16,11 @@ export default function ResultCard({ c, lang, onReplay, onNew, onDashboard, onli
         {pick(reason, lang)}
         {c.triggers.length > 0 && <span> {c.triggers.map((t) => SYMPTOMS[t].icon).join(' ')}</span>}
       </div>
+      {c.patient.private && (
+        <div className="result-private">
+          🔒 {t('निजी बात दर्ज है। अकेले में, चुपचाप सलाह दीजिए।', 'A private matter is noted. Advise quietly and in private.')}
+        </div>
+      )}
       <div className="demo-line">
         <strong>{DISCLAIMER.en}</strong>
         {lang === 'hi' && <div>{DISCLAIMER.hi}</div>}

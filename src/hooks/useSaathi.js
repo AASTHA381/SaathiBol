@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { SAMPLES } from '../lib/demo.js'
 import { backToCapture, emptyPatient, fromPicker, newSession, pickerNow, previewPatient, start, step } from '../lib/engine.js'
 import { P, pick } from '../lib/phrases.js'
+import { scanSensitive } from '../lib/sensitive.js'
 import { buildCase, saveCase } from '../lib/storage.js'
 import { createAdapter, realSpeechSupported } from '../speech/index.js'
 import { MicMeter } from '../speech/micMeter.js'
-import { cancelSpeech, hasVoiceFor, speakText } from '../speech/tts.js'
+import { cancelSpeech, checkVoices, getTtsStatus, primeTts, speakText, subscribeTts } from '../speech/tts.js'
 
 const SILENCE_MS = 6000
 const MAX_SILENCE_PROMPTS = 3
@@ -24,7 +25,7 @@ export function useSaathi({ ptt, privateMode, headphonesOk, online }) {
   const [lang, setLangState] = useState('hi')
   const [notice, setNotice] = useState(null)
   const [demoActive, setDemoActive] = useState(false)
-  const [voiceMissing, setVoiceMissing] = useState(false)
+  const [voice, setVoice] = useState(getTtsStatus)
 
   const sessionRef = useRef(newSession('hi'))
   const adapterRef = useRef(null)
@@ -46,8 +47,10 @@ export function useSaathi({ ptt, privateMode, headphonesOk, online }) {
   })
 
   useEffect(() => {
-    hasVoiceFor('hi').then((ok) => setVoiceMissing(!ok))
+    checkVoices()
+    const unsub = subscribeTts(setVoice)
     return () => {
+      unsub()
       runRef.current++
       adapterRef.current?.abort()
       cancelSpeech()
@@ -79,7 +82,7 @@ export function useSaathi({ ptt, privateMode, headphonesOk, online }) {
           setTimeout(resolve, Math.min(3500, 1200 + text.length * 45))
         })
       } else {
-        await speakText(text, { lang: sessionRef.current.lang })
+        await speakText(ph, { lang: sessionRef.current.lang })
       }
       if (skipRef.current) {
         skipRef.current = false
@@ -150,7 +153,7 @@ export function useSaathi({ ptt, privateMode, headphonesOk, online }) {
             setStatus('hearing')
           },
           onInterim: (text) => {
-            setTranscript(text)
+            setTranscript(scanSensitive(text).text)
             if (sessionRef.current.current.kind === 'capture') setPatient(previewPatient(sessionRef.current, text))
           },
           onResult: (r) => finish({ ...r, noisy: r.noisy ?? meter.noisy }),
@@ -239,7 +242,7 @@ export function useSaathi({ ptt, privateMode, headphonesOk, online }) {
         u.empty = true
       }
 
-      setTranscript(u.text || '')
+      setTranscript(scanSensitive(u.text || '').text)
       o = handleOut(step(sessionRef.current, u))
     }
   }
@@ -279,6 +282,7 @@ export function useSaathi({ ptt, privateMode, headphonesOk, online }) {
 
   const begin = async (script) => {
     stopAll()
+    primeTts()
     const runId = runRef.current
     brokenRef.current = false
     setNotice(null)
@@ -335,11 +339,21 @@ export function useSaathi({ ptt, privateMode, headphonesOk, online }) {
   }
 
   const replay = async () => {
+    primeTts()
     if (running && ctlRef.current) return ctlRef.current.finish({ replay: true })
     if (status === 'speaking') return
     const id = runRef.current
     await speak(lastSayRef.current, id, { remember: false })
     if (id === runRef.current) setStatus('idle')
+  }
+
+  const testVoice = async () => {
+    stopAll()
+    primeTts()
+    setSay([P.greeting])
+    setStatus('speaking')
+    await speakText(P.greeting, { lang: sessionRef.current.lang })
+    setStatus('idle')
   }
 
   const openPicker = () => {
@@ -349,6 +363,7 @@ export function useSaathi({ ptt, privateMode, headphonesOk, online }) {
   }
 
   const closePicker = async () => {
+    primeTts()
     setPicker(false)
     if (brokenRef.current) return
     const runId = runRef.current
@@ -358,6 +373,7 @@ export function useSaathi({ ptt, privateMode, headphonesOk, online }) {
   }
 
   const submitPicker = async (sel) => {
+    primeTts()
     setPicker(false)
     const runId = ++runRef.current
     await prepareRun(null, { reuse: true })
@@ -397,7 +413,8 @@ export function useSaathi({ ptt, privateMode, headphonesOk, online }) {
     lang,
     notice,
     demoActive,
-    voiceMissing,
+    voice,
+    testVoice,
     meter,
     begin: () => begin(),
     stop,

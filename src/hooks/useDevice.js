@@ -95,3 +95,13 @@ export function useHeadphones(active) {
   }, [active])
   return { ok: detected || confirmed, detected, confirm: () => setConfirmed(true) }
 }
+
+// True once the service worker has cached the app, i.e. it will open with no internet.
+export function useOfflineReady() {
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return
+    navigator.serviceWorker.ready.then(() => setReady(true)).catch(() => {})
+  }, [])
+  return ready
+}

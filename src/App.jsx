@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react'
-import { useCases, useHeadphones, useOnline, useSettings, useSync } from './hooks/useDevice.js'
+import { useCases, useHeadphones, useOfflineReady, useOnline, useSettings, useSync } from './hooks/useDevice.js'
 import { seedDemoCases } from './lib/storage.js'
+import Ask from './pages/Ask.jsx'
 import Dashboard from './pages/Dashboard.jsx'
 import Visit from './pages/Visit.jsx'
 
-const route = () => (window.location.hash === '#/anm' ? 'anm' : 'visit')
+const route = () => (window.location.hash === '#/anm' ? 'anm' : window.location.hash === '#/ask' ? 'ask' : 'visit')
 
 export default function App() {
   const [page, setPage] = useState(route)
   const [settings, setSettings] = useSettings()
+  const [askLang, setAskLang] = useState('hi')
   const online = useOnline()
+  const offlineReady = useOfflineReady()
   const cases = useCases()
   const sync = useSync(cases, online)
   const headphones = useHeadphones(settings.privateMode)
@@ -22,7 +25,7 @@ export default function App() {
   }, [])
 
   const go = (p) => {
-    window.location.hash = p === 'anm' ? '#/anm' : '#/'
+    window.location.hash = p === 'anm' ? '#/anm' : p === 'ask' ? '#/ask' : '#/'
   }
 
   return (
@@ -36,11 +39,15 @@ export default function App() {
             <small>Saathi Bol</small>
           </div>
         </div>
-        <span className={`net ${online ? 'on' : 'off'}`}>{online ? '● Online' : '● Offline'}</span>
+        <span className={`net ${online ? 'on' : 'off'}`}>
+          {online ? '● Online' : '● Offline'}
+          {offlineReady && <em> · ✓ offline-ready</em>}
+        </span>
       </header>
 
       <nav className="tabs">
         <button className={page === 'visit' ? 'sel' : ''} onClick={() => go('visit')}>🎙️ विज़िट <small>Visit</small></button>
+        <button className={page === 'ask' ? 'sel' : ''} onClick={() => go('ask')}>💬 सवाल <small>Ask</small></button>
         <button className={page === 'anm' ? 'sel' : ''} onClick={() => go('anm')}>
           📋 ANM <small>Dashboard</small>
           {cases.filter((c) => c.level === 'urgent').length > 0 && <span className="dot-urgent">{cases.filter((c) => c.level === 'urgent').length}</span>}
@@ -48,11 +55,9 @@ export default function App() {
       </nav>
       </div>
 
-      {page === 'visit' ? (
-        <Visit settings={settings} setSettings={setSettings} headphones={headphones} online={online} cases={cases} goDashboard={() => go('anm')} />
-      ) : (
-        <Dashboard cases={cases} online={online} sync={sync} privateMode={settings.privateMode} />
-      )}
+      {page === 'visit' && <Visit settings={settings} setSettings={setSettings} headphones={headphones} online={online} cases={cases} goDashboard={() => go('anm')} />}
+      {page === 'ask' && <Ask lang={askLang} setLang={setAskLang} />}
+      {page === 'anm' && <Dashboard cases={cases} online={online} sync={sync} privateMode={settings.privateMode} />}
     </div>
   )
 }

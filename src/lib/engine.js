@@ -11,6 +11,7 @@ import {
 } from './extract.js'
 import { P, QUESTIONS, YES_NO_KEYS, confirmPhrase, verifyPhrase } from './phrases.js'
 import { detectLangSwitch, normalize, parseYesNo } from './text.js'
+import { scanSensitive } from './sensitive.js'
 import { triage } from './triage.js'
 
 // The dialogue engine is pure: step(session, utterance) -> { s, say, expect, ... }.
@@ -29,6 +30,7 @@ export function emptyPatient() {
     ageMonths: null,
     ageLabel: null,
     village: null,
+    private: false,
     sex: null,
     symptoms: [],
     denied: [],
@@ -115,8 +117,15 @@ function chooseAlternative(s, u) {
 
 export function step(s0, u0) {
   let s = s0
-  const u = chooseAlternative(s, u0)
+  let u = chooseAlternative(s, u0)
   if (isUnclear(u)) return unclear(s)
+
+  // Stigma-safe: strip sensitive words first, so they are never read back, extracted or stored.
+  const sens = scanSensitive(u.text)
+  if (sens.found) {
+    u = { ...u, text: sens.text }
+    s = { ...s, patient: { ...s.patient, private: true } }
+  }
 
   const sw = detectLangSwitch(u.text)
   if (sw) {
@@ -177,16 +186,18 @@ function merge(s, ex, u, { override = false } = {}) {
 
 // Used for the live patient card while the ASHA is still talking.
 export function previewPatient(s, interimText) {
-  const ex = extract(interimText)
-  if (!hasAnyField(ex)) return s.patient
-  return merge(s, ex, { confidence: 1 }, { override: s.current.kind === 'capture' && s.corrections > 0 }).patient
+  const sens = scanSensitive(interimText)
+  const base = sens.found ? { ...s, patient: { ...s.patient, private: true } } : s
+  const ex = extract(sens.text)
+  if (!hasAnyField(ex)) return base.patient
+  return merge(base, ex, { confidence: 1 }, { override: s.current.kind === 'capture' && s.corrections > 0 }).patient
 }
 
 // ---- capture / confirm / verify --------------------------------------------
 
 function onCapture(s, u) {
   const ex = extract(u.text)
-  if (!hasAnyField(ex)) return unclear(s)
+  if (!hasAnyField(ex) && !s.patient.private) return unclear(s)
   s = merge({ ...s, unclear: 0, transcript: [...s.transcript, u.text] }, ex, u)
   return afterCapture(s)
 }
@@ -266,10 +277,12 @@ export function nextQuestion(s) {
   ]
   // Once the case is already urgent, only danger signs and the fever level are still worth asking.
   const allowed = urgent ? ['bleeding', 'breathing', 'temp'] : null
+  const skipPrivate = p.private ? ['pregnant', 'bleeding', 'abdominal'] : [] // do not probe further around a private matter
   const hit = order.find(
     ([k, need]) =>
       need &&
       !s.answered.includes(k) &&
+      !skipPrivate.includes(k) &&
       (!allowed || allowed.includes(k)) &&
       (!s.noVoice || YES_NO_KEYS.includes(k)), // without a working microphone only tap-able yes/no questions make sense
   )
@@ -366,6 +379,7 @@ export function fromPicker(s, sel) {
     symptoms: sel.symptoms,
     durationDays: sel.durationDays ?? null,
     village: sel.village ?? null,
+    private: Boolean(sel.private),
     pregnant: sel.pregnant ? true : null,
     sex: sel.pregnant ? 'F' : null,
     age: sel.ageBand.age,

@@ -1,4 +1,3 @@
-import AskPanel from '../components/AskPanel.jsx'
 import DemoPanel from '../components/DemoPanel.jsx'
 import PatientCard from '../components/PatientCard.jsx'
 import ResultCard from '../components/ResultCard.jsx'
@@ -38,9 +37,21 @@ export default function Visit({ settings, setSettings, headphones, online, cases
           {NOTICES[saathi.notice][lang === 'en' ? 1 : 0]}
         </div>
       )}
-      {saathi.voiceMissing && (
+      {saathi.voice.mode === 'fallback' && (
         <div className="banner info">
-          हिंदी आवाज़ इस फ़ोन में नहीं मिली — जवाब स्क्रीन पर पढ़िए। <small>No Hindi voice installed; read the text on screen.</small>
+          {t(
+            'इस फ़ोन में हिंदी आवाज़ नहीं है, इसलिए रोमन हिंदी अंग्रेज़ी आवाज़ में सुना रहे हैं। बेहतर आवाज़ के लिए फ़ोन की सेटिंग में हिंदी वॉइस डाउनलोड कीजिए।',
+            'No Hindi voice on this device, so replies are read in Roman Hindi by an English voice. Install a Hindi voice in the device settings for better speech.',
+          )}
+        </div>
+      )}
+      {saathi.voice.mode === 'none' && (
+        <div className="banner warn">{t('इस ब्राउज़र में बोलने की सुविधा नहीं है। जवाब स्क्रीन पर पढ़िए।', 'This browser cannot speak. Read the replies on screen.')}</div>
+      )}
+      {saathi.voice.blocked && (
+        <div className="banner warn">
+          🔇 {t('आवाज़ नहीं आ रही? फ़ोन का वॉल्यूम बढ़ाइए, साइलेंट स्विच बंद कीजिए, फिर टेस्ट दबाइए।', 'Not hearing anything? Turn the volume up, switch off silent mode, then tap Test.')}
+          <button onClick={saathi.testVoice}>🔊 {t('आवाज़ जाँचें', 'Test voice')}</button>
         </div>
       )}
       {privateBlocked && (
@@ -106,6 +117,10 @@ export default function Visit({ settings, setSettings, headphones, online, cases
             <span />
           </button>
         </div>
+        <button className="test-voice" onClick={saathi.testVoice} disabled={saathi.voice.mode === 'none'}>
+          🔊 {t('आवाज़ जाँचें', 'Test voice')}
+          <small>{saathi.voice.mode === 'fallback' ? t('· अंग्रेज़ी आवाज़', '· English voice') : saathi.voice.voiceName ? `· ${saathi.voice.voiceName}` : ''}</small>
+        </button>
         <button className="picker-open" onClick={saathi.openPicker}>
           🖐️ {t('आइकन छूकर चुनिए', 'Tap icons instead of speaking')}
         </button>
@@ -113,8 +128,6 @@ export default function Visit({ settings, setSettings, headphones, online, cases
           🔒 {t('आवाज़ कभी सेव नहीं होती। सिर्फ़ विज़िट का टेक्स्ट इस फ़ोन में रखा जाता है।', 'Audio is never stored. Only the text of the visit is kept on this phone.')}
         </p>
       </section>
-
-      <AskPanel lang={lang} busy={running} />
 
       <DemoPanel lang={lang} onPlay={(s) => { toTop(); saathi.playSample(s) }} onNoise={(sc) => { toTop(); saathi.playScript(sc) }} />
 
