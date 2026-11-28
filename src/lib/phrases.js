@@ -150,7 +150,7 @@ export const P = {
   askAgain: mk('समझ नहीं आया। फिर से बताइए।', 'Samajh nahi aaya. Phir se bataiye.', 'I did not understand. Please say it again.'),
   switchedHi: mk('ठीक है, अब हिंदी में।', 'Theek hai, ab Hindi mein.', 'Okay, now in Hindi.'),
   switchedEn: mk('ठीक है, अब अंग्रेज़ी में।', 'Theek hai, ab English mein.', 'Okay, now in English.'),
-  savedOnline: mk('केस सेव हो गया। ANM को भेज दिया।', 'Case save ho gaya. ANM ko bhej diya.', 'Case saved and sent to the ANM.'),
+  savedOnline: mk('केस सेव हो गया। ए एन एम को भेज दिया।', 'Case save ho gaya. ANM ko bhej diya.', 'Case saved and sent to the ANM.'),
   savedOffline: mk('केस सेव हो गया। इंटरनेट आने पर भेजेंगे।', 'Case save ho gaya. Internet aane par bhejenge.', 'Case saved. It will be sent when you are online.'),
   paused: mk('माइक दबाइए और बोलिए।', 'Mic dabaiye aur boliye.', 'Press the mic and speak.'),
   headphones: mk('प्राइवेट मोड: हेडफ़ोन लगाइए।', 'Private mode: headphone lagaiye.', 'Private mode: please connect headphones.'),
