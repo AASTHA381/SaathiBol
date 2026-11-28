@@ -78,15 +78,21 @@ function CaseCard({ c, privateMode, vaccines = {}, onOpenTimeline }) {
 export default function Dashboard({ cases, vaccines = {}, online, sync, privateMode, user }) {
   const [levelFilter, setLevelFilter] = useState('all') // all | urgent | phc | home | unsynced
   const [villageFilter, setVillageFilter] = useState('')
+  const [search, setSearch] = useState('')
   const [timelinePatient, setTimelinePatient] = useState(null)
 
   const summary = buildTrendSummary(cases, vaccines)
   const villages = [...new Map(cases.filter((c) => c.patient?.village).map((c) => [phoneticKey(c.patient.village), c.patient.village])).entries()]
 
+  const qKey = search.trim() ? phoneticKey(search) : ''
   const filtered = sortByUrgency(cases).filter((c) => {
     if (levelFilter === 'unsynced' && c.synced) return false
     if (['urgent', 'phc', 'home'].includes(levelFilter) && c.level !== levelFilter) return false
     if (villageFilter && phoneticKey(c.patient?.village || '') !== villageFilter) return false
+    if (qKey) {
+      const hay = `${phoneticKey(c.patient?.name || '')} ${phoneticKey(c.patient?.village || '')}`
+      if (!hay.includes(qKey)) return false
+    }
     return true
   })
 
@@ -140,14 +146,24 @@ export default function Dashboard({ cases, vaccines = {}, online, sync, privateM
             </button>
           ))}
         </div>
-        {villages.length > 0 && (
-          <select className="village-select" aria-label="Filter by village" value={villageFilter} onChange={(e) => setVillageFilter(e.target.value)}>
-            <option value="">All villages ({villages.length})</option>
-            {villages.map(([key, name]) => (
-              <option key={key} value={key}>📍 {name}</option>
-            ))}
-          </select>
-        )}
+        <div className="dash-filter-row">
+          <input
+            type="search"
+            className="dash-search"
+            aria-label="Search patient or village"
+            placeholder="🔍 Search patient or village…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          {villages.length > 0 && (
+            <select className="village-select" aria-label="Filter by village" value={villageFilter} onChange={(e) => setVillageFilter(e.target.value)}>
+              <option value="">All villages ({villages.length})</option>
+              {villages.map(([key, name]) => (
+                <option key={key} value={key}>📍 {name}</option>
+              ))}
+            </select>
+          )}
+        </div>
       </div>
 
       <div className="dash-actions">

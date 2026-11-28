@@ -9,6 +9,12 @@ const STATUSES = [
   { id: 'reviewed', label: 'Reviewed ✓' },
 ]
 
+const cleanMarkdown = (text = '') =>
+  String(text)
+    .replace(/\*\*/g, '')
+    .replace(/^\s*[-*•]\s+/gm, '• ')
+    .trim()
+
 function PhotoItem({ c, privateMode }) {
   const [note, setNote] = useState(c.photo.note || '')
   const [aiBusy, setAiBusy] = useState(false)
@@ -33,10 +39,12 @@ function PhotoItem({ c, privateMode }) {
       } else if (!res.ok || !data.analysis) {
         setAiReport(data.error || 'Could not analyze photo right now.')
       } else {
-        setAiReport(`${data.analysis}\n(${data.disclaimer})`)
+        const clean = cleanMarkdown(data.analysis)
+        setAiReport(`${clean}\n\n${data.disclaimer}`)
         if (!note.trim()) {
-          setNote(data.analysis)
-          updateCasePhotoReview(c.id, { status, note: data.analysis })
+          const compact = clean.replace(/\s*\n+\s*/g, ' ').slice(0, 220)
+          setNote(compact)
+          updateCasePhotoReview(c.id, { status, note: compact })
         }
       }
     } catch {

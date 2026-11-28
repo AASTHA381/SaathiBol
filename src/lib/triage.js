@@ -4,7 +4,7 @@ import { PROTOCOLS } from './protocols.js'
 export const LEVEL_ORDER = { urgent: 0, phc: 1, home: 2 }
 
 const DEFAULT_PROTOCOL = {
-  protocol: mk('सामान्य देखभाल', 'Routine Home Care'),
+  protocol: mk('सामान्य देखभाल', 'Saamanya dekhbhaal', 'Routine Home Care'),
   source: 'NHM ASHA Module (Demo)',
 }
 

@@ -406,3 +406,11 @@ h2, h3 { margin: 0; }
 .briefing-followups { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; background: #fff; border: 1px solid var(--line); border-radius: 14px; }
 .ai-btn { border-color: #7a5af8 !important; color: #5925dc; background: #f4f3ff !important; }
 .ai-report { background: #f4f3ff; border: 1px solid #d9d6fe; border-radius: 10px; padding: 10px 12px; font-size: 0.88rem; line-height: 1.45; white-space: pre-wrap; color: var(--ink); }
+
+/* Portal desktop polish: search bar & 2-column Photo Review Queue */
+.dash-filter-row { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.dash-search { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font: inherit; font-size: 0.95rem; }
+@media (min-width: 720px) {
+  .dash-filter-row { grid-template-columns: 1.4fr 1fr; }
+  .pq-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+}
