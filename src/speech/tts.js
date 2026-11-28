@@ -1,4 +1,11 @@
+import { hasClip, loadClipManifest, playClip, primeAudio, stopClip } from './clips.js'
+
 const synth = typeof window !== 'undefined' ? window.speechSynthesis : null
+
+loadClipManifest()
+
+// Chrome drops an utterance's events (and sometimes its audio) if the object is garbage-collected mid-speech.
+const alive = new Set()
 
 export const ttsAvailable = () => Boolean(synth)
 
@@ -55,13 +62,16 @@ export async function checkVoices() {
 }
 
 // Call this synchronously inside a tap handler. Some browsers (notably Safari)
-// only allow speech that was unlocked by a user gesture.
+// only allow audio that was unlocked by a user gesture.
 export function primeTts() {
+  primeAudio()
   if (!synth) return
   try {
-    synth.cancel()
-    const u = new SpeechSynthesisUtterance(' ')
+    if (synth.speaking || synth.pending) synth.cancel()
+    const u = new SpeechSynthesisUtterance('.')
     u.volume = 0
+    alive.add(u)
+    u.onend = u.onerror = () => alive.delete(u)
     synth.speak(u)
   } catch {
     /* ignore */
@@ -69,14 +79,26 @@ export function primeTts() {
 }
 
 export function cancelSpeech() {
-  synth?.cancel()
+  stopClip()
+  if (synth && (synth.speaking || synth.pending)) synth.cancel()
 }
 
 // Speaks one phrase { hi, rom, en }. Resolves when it has been spoken (or after
 // a safety timeout, since some browsers never fire `end`). Never rejects.
 export async function speakText(phrase, { lang = 'hi', rate = 0.9 } = {}) {
-  if (!synth || !phrase) return
-  let text = lang === 'en' ? phrase.en : phrase.hi
+  if (!phrase) return
+  // Fixed sentences have a recorded clip: it plays on any browser, with or without a Hindi voice.
+  const clipText = lang === 'en' ? phrase.en : phrase.hi
+  await loadClipManifest()
+  if (hasClip(lang, clipText)) {
+    const r = await playClip(lang, clipText)
+    if (r === 'ok') {
+      setStatus({ blocked: false })
+      return
+    }
+  }
+  if (!synth) return
+  let text = clipText
   let locale = lang === 'en' ? 'en-IN' : 'hi-IN'
   let voice = await pickVoice(lang)
   if (lang === 'hi' && !voice) {
@@ -96,12 +118,14 @@ export async function speakText(phrase, { lang = 'hi', rate = 0.9 } = {}) {
     u.rate = rate
     u.pitch = 1
     u.volume = 1
+    alive.add(u)
     let started = false
     const blockedTimer = setTimeout(() => {
       if (!started) setStatus({ blocked: true })
     }, 2200)
     const timeout = setTimeout(finish, 3500 + text.length * 130)
     function finish() {
+      alive.delete(u)
       clearTimeout(timeout)
       clearTimeout(blockedTimer)
       resolve()

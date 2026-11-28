@@ -54,10 +54,13 @@ Privacy: a recording indicator is shown whenever the mic is open, audio is only 
 
 ## If you cannot hear Saathi
 
-- Press **🔊 Test voice** on the Visit tab. It shows the voice in use.
-- No Hindi voice installed: replies are read in Roman Hindi by an English voice, and a notice says so. Install a Hindi voice in the device's speech settings for better quality.
-- If the browser accepts the text but plays nothing (silent switch, volume, muted tab), a warning with a Test button appears. Browsers only allow speech after a tap, so Saathi unlocks audio on every tap.
-- The text is always shown on screen, and *Private mode* deliberately stays silent until headphones are confirmed.
+Every fixed sentence (greeting, questions, results, Ask answers: 86 in Hindi and English) is a **pre-recorded MP3 clip** in `public/audio/`, played through a normal audio element. It needs no Hindi voice and no working speech synthesis, and it is cached for offline use. Only patient-specific read-backs (name, age, symptoms) use the browser's speech synthesis.
+
+- Press **🔊 Test voice** on the Visit tab. It plays the greeting and shows the synthesis voice in use.
+- No Hindi synthesis voice: read-backs fall back to Roman Hindi in an English voice, and a notice says so.
+- If nothing plays (silent switch, volume, muted tab), a warning with a Test button appears. Browsers only allow sound after a tap, so Saathi unlocks audio on every tap.
+- Change a sentence in `src/lib/phrases.js` or `src/lib/knowledge.js`, then run `node scripts/generate-audio.mjs` on a Mac (uses `say` and `ffmpeg`) to refresh the clips. A test fails if any fixed sentence lacks a clip.
+- *Private mode* deliberately stays silent until headphones are confirmed. The text is always on screen.
 
 ## Triage rules (demo)
 

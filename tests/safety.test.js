@@ -58,3 +58,23 @@ describe('stigma-safe handling', () => {
     expect(asked).not.toContain('abdominal')
   })
 })
+
+describe('recorded voice clips', () => {
+  it('every fixed sentence has a clip file listed in the manifest', async () => {
+    const { readFileSync, existsSync } = await import('node:fs')
+    const { clipId } = await import('../src/lib/hash.js')
+    const { DISCLAIMER, LEVEL, P, QUESTIONS } = await import('../src/lib/phrases.js')
+    const { FALLBACK } = await import('../src/lib/knowledge.js')
+    const { clips } = JSON.parse(readFileSync('public/audio/manifest.json', 'utf8'))
+    const fixed = [...Object.values(P), ...Object.values(QUESTIONS), DISCLAIMER, ...Object.values(LEVEL).flatMap((l) => l.say)]
+    const texts = [
+      ...fixed.flatMap((p) => [['hi', p.hi], ['en', p.en]]),
+      ...[...ENTRIES, FALLBACK].flatMap((e) => [['hi', e.answer.hi], ['en', e.answer.en]]),
+    ]
+    for (const [lang, text] of texts) {
+      const id = clipId(lang, text)
+      expect(clips, `${lang}: ${text}`).toContain(id)
+      expect(existsSync(`public/audio/${id}.mp3`)).toBe(true)
+    }
+  })
+})
