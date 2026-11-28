@@ -46,11 +46,30 @@ const compose = (parts, sep = ' ') => ({
   en: parts.map((x) => x.en).join(sep),
 })
 
+export const SAHI_HAI = mk('सही है?', 'Sahi hai?', 'Is that correct?')
+export const VERIFY_TEMP_HIGH = mk('बुखार तेज़ है। सही है?', 'Bukhaar tez hai. Sahi hai?', 'Fever is high. Correct?')
+export const VERIFY_TEMP_MILD = mk('बुखार हल्का है। सही है?', 'Bukhaar halka hai. Sahi hai?', 'Fever is mild. Correct?')
+
+export const READBACK_WORDS = {
+  pregnant: mk('गर्भवती', 'garbhvati', 'pregnant'),
+  privateMatter: mk('एक निजी बात', 'ek nijee baat', 'a private matter'),
+  nameLabel: mk('नाम', 'Naam', 'Name'),
+  ageLabel: mk('उम्र', 'Umar', 'Age'),
+}
+
 export function confirmPhrase(p) {
   const parts = []
-  if (p.name) parts.push(mk(p.name, p.name, p.name))
+  const audioParts = []
+  if (p.name) {
+    const nm = mk(p.name, p.name, p.name)
+    parts.push(nm)
+    audioParts.push(nm)
+  }
   const age = agePhrase(p)
-  if (age) parts.push(age)
+  if (age) {
+    parts.push(age)
+    audioParts.push(age)
+  }
   const dur = durationPhrase(p.durationDays)
   const sym = symptomList(p.symptoms)
   if (dur && sym) {
@@ -58,32 +77,48 @@ export function confirmPhrase(p) {
   } else if (sym || dur) {
     parts.push(sym || dur)
   }
-  if (p.pregnant) parts.push(mk('गर्भवती', 'garbhvati', 'pregnant'))
-  if (p.private) parts.push(mk('एक निजी बात', 'ek nijee baat', 'a private matter'))
+  if (dur) audioParts.push(dur)
+  for (const id of p.symptoms.slice(0, 3)) {
+    audioParts.push(mk(symptomLabel(id, 'hi'), symptomLabel(id, 'rom'), symptomLabel(id, 'en')))
+  }
+  if (p.pregnant) {
+    parts.push(READBACK_WORDS.pregnant)
+    audioParts.push(READBACK_WORDS.pregnant)
+  }
+  if (p.private) {
+    parts.push(READBACK_WORDS.privateMatter)
+    audioParts.push(READBACK_WORDS.privateMatter)
+  }
+  audioParts.push(SAHI_HAI)
   const body = compose(parts.length ? parts : [mk('', '', '')], ', ')
-  return mk(`${body.hi}। सही है?`, `${body.rom}. Sahi hai?`, `${body.en}. Is that correct?`)
+  return { ...mk(`${body.hi}। सही है?`, `${body.rom}. Sahi hai?`, `${body.en}. Is that correct?`), parts: audioParts }
 }
 
 export function verifyPhrase(key, p) {
   switch (key) {
     case 'name':
-      return mk(`नाम ${p.name} है। सही है?`, `Naam ${p.name} hai. Sahi hai?`, `The name is ${p.name}. Correct?`)
+      return {
+        ...mk(`नाम ${p.name} है। सही है?`, `Naam ${p.name} hai. Sahi hai?`, `The name is ${p.name}. Correct?`),
+        parts: [READBACK_WORDS.nameLabel, mk(p.name, p.name, p.name), SAHI_HAI],
+      }
     case 'age': {
       const a = agePhrase(p)
-      return mk(`उम्र ${a.hi} है। सही है?`, `Umar ${a.rom} hai. Sahi hai?`, `Age is ${a.en}. Correct?`)
+      return {
+        ...mk(`उम्र ${a.hi} है। सही है?`, `Umar ${a.rom} hai. Sahi hai?`, `Age is ${a.en}. Correct?`),
+        parts: [READBACK_WORDS.ageLabel, a, SAHI_HAI],
+      }
     }
     case 'duration': {
       const d = durationPhrase(p.durationDays)
-      return mk(`${d.hi}। सही है?`, `${d.rom}. Sahi hai?`, `${d.en}. Correct?`)
+      return {
+        ...mk(`${d.hi}। सही है?`, `${d.rom}. Sahi hai?`, `${d.en}. Correct?`),
+        parts: [d, SAHI_HAI],
+      }
     }
     case 'temp':
-      return mk(
-        `बुखार ${p.tempLevel === 'high' ? 'तेज़' : 'हल्का'} है। सही है?`,
-        `Bukhaar ${p.tempLevel === 'high' ? 'tez' : 'halka'} hai. Sahi hai?`,
-        `Fever is ${p.tempLevel === 'high' ? 'high' : 'mild'}. Correct?`,
-      )
+      return p.tempLevel === 'high' ? VERIFY_TEMP_HIGH : VERIFY_TEMP_MILD
     default:
-      return mk('सही है?', 'Sahi hai?', 'Is that correct?')
+      return SAHI_HAI
   }
 }
 
@@ -119,7 +154,6 @@ export const P = {
   savedOffline: mk('केस सेव हो गया। इंटरनेट आने पर भेजेंगे।', 'Case save ho gaya. Internet aane par bhejenge.', 'Case saved. It will be sent when you are online.'),
   paused: mk('माइक दबाइए और बोलिए।', 'Mic dabaiye aur boliye.', 'Press the mic and speak.'),
   headphones: mk('प्राइवेट मोड: हेडफ़ोन लगाइए।', 'Private mode: headphone lagaiye.', 'Private mode: please connect headphones.'),
-  checkScreen: mk('स्क्रीन पर देखिए। सही है?', 'Screen par dekhiye. Sahi hai?', 'Please check the screen. Is that correct?'),
 }
 
 export const DISCLAIMER = mk('डेमो है, चिकित्सा सलाह नहीं।', 'Demo hai, medical salah nahi.', 'Demo only, not medical advice')

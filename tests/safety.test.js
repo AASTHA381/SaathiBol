@@ -77,4 +77,17 @@ describe('recorded voice clips', () => {
       expect(existsSync(`public/audio/${id}.mp3`)).toBe(true)
     }
   })
+
+  it('every part of a structured read-back has a clip so it is spoken aloud', async () => {
+    const { readFileSync } = await import('node:fs')
+    const { clipId } = await import('../src/lib/hash.js')
+    const { confirmPhrase } = await import('../src/lib/phrases.js')
+    const { clips } = JSON.parse(readFileSync('public/audio/manifest.json', 'utf8'))
+    const phrase = confirmPhrase({ ageLabel: '0-4', durationDays: 1, symptoms: ['fever'], pregnant: false, private: false })
+    expect(phrase.parts.length).toBeGreaterThanOrEqual(4)
+    for (const pt of phrase.parts) {
+      expect(clips, `hi: ${pt.hi}`).toContain(clipId('hi', pt.hi))
+      expect(clips, `en: ${pt.en}`).toContain(clipId('en', pt.en))
+    }
+  })
 })

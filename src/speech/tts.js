@@ -1,4 +1,3 @@
-import { P } from '../lib/phrases.js'
 import { hasClip, loadClipManifest, playClip, primeAudio, stopClip } from './clips.js'
 
 const synth = typeof window !== 'undefined' ? window.speechSynthesis : null
@@ -130,15 +129,16 @@ async function speakUtterance(text, { locale, voice, rate }) {
   })
 }
 
-// Speaks one phrase { hi, rom, en }. Resolves when it has been spoken (or after
-// a safety timeout, since some browsers never fire `end`). Never rejects.
+// Speaks one phrase { hi, rom, en, parts? }. Resolves when it has been spoken
+// (or after a safety timeout, since some browsers never fire `end`). Never rejects.
 export async function speakText(phrase, { lang = 'hi', rate = 0.9 } = {}) {
   if (!phrase) return
   const gen = ++speechGen
-  // Fixed sentences have a recorded clip: it plays on any browser, with or without a Hindi voice.
   const clipText = lang === 'en' ? phrase.en : phrase.hi
   await loadClipManifest()
   if (gen !== speechGen) return
+
+  // 1. Exact pre-recorded clip for the whole sentence.
   if (hasClip(lang, clipText)) {
     const r = await playClip(lang, clipText)
     if (r === 'ok') {
@@ -146,45 +146,73 @@ export async function speakText(phrase, { lang = 'hi', rate = 0.9 } = {}) {
       return
     }
   }
-  if (!synth || gen !== speechGen) return
 
-  let text = clipText
-  let locale = lang === 'en' ? 'en-IN' : 'hi-IN'
-  let voice = await pickVoice(lang)
-  if (lang === 'hi' && !voice) {
-    const voices = await loadVoices()
-    if (voices.length > 0) {
-      // No Hindi voice installed: read the Roman-Hindi line with an English voice so it is still audible.
-      voice = await pickVoice('en')
-      text = phrase.rom || phrase.en
-      locale = voice?.lang || 'en-IN'
+  // 2. Structured read-back whose parts are ALL pre-recorded clips (age,
+  // duration, symptoms, status, "Sahi hai?"). Play them back-to-back so the
+  // ASHA hears every single detail aloud without depending on browser TTS.
+  const parts = phrase.parts?.length ? phrase.parts : null
+  if (parts && parts.every((pt) => hasClip(lang, lang === 'en' ? pt.en : pt.hi))) {
+    let allOk = true
+    for (const pt of parts) {
+      if (gen !== speechGen) return
+      const r = await playClip(lang, lang === 'en' ? pt.en : pt.hi)
+      if (r !== 'ok') {
+        allOk = false
+        break
+      }
+    }
+    if (allOk) {
+      setStatus({ blocked: false })
+      return
     }
   }
-  if (!text || gen !== speechGen) return
 
-  const ok = await speakUtterance(text, { locale, voice, rate })
-  if (ok || gen !== speechGen) return
+  if (gen !== speechGen) return
 
-  // First voice stalled: try another voice once (a different Hindi voice, or English fallback).
-  const altVoice =
-    (voice && (await pickVoice(lang, { exclude: [voice.name] }))) ||
-    (lang === 'hi' ? await pickVoice('en') : null)
-  if (altVoice && gen === speechGen) {
-    const altText = lang === 'hi' && !matches(altVoice, 'hi') ? phrase.rom || phrase.en : text
-    const altOk = await speakUtterance(altText, { locale: altVoice.lang || locale, voice: altVoice, rate })
-    if (altOk || gen !== speechGen) return
+  // 3. Dynamic sentence (e.g. a custom spoken name): try browser speechSynthesis.
+  if (synth) {
+    let text = clipText
+    let locale = lang === 'en' ? 'en-IN' : 'hi-IN'
+    let voice = await pickVoice(lang)
+    if (lang === 'hi' && !voice) {
+      const voices = await loadVoices()
+      if (voices.length > 0) {
+        voice = await pickVoice('en')
+        text = phrase.rom || phrase.en
+        locale = voice?.lang || 'en-IN'
+      }
+    }
+    if (text && gen === speechGen) {
+      const ok = await speakUtterance(text, { locale, voice, rate })
+      if (ok || gen !== speechGen) return
+
+      const altVoice =
+        (voice && (await pickVoice(lang, { exclude: [voice.name] }))) ||
+        (lang === 'hi' ? await pickVoice('en') : null)
+      if (altVoice && gen === speechGen) {
+        const altText = lang === 'hi' && !matches(altVoice, 'hi') ? phrase.rom || phrase.en : text
+        const altOk = await speakUtterance(altText, { locale: altVoice.lang || locale, voice: altVoice, rate })
+        if (altOk || gen !== speechGen) return
+      }
+    }
   }
 
-  // Browser speechSynthesis stalled on a dynamic read-back (e.g. a patient's name).
-  // Fall back to a pre-recorded confirmation clip so the ASHA still hears a voice prompt.
-  if (gen === speechGen && /(?:सही है\?|correct\?)\s*$/i.test(clipText)) {
-    const fallbackText = lang === 'en' ? P.checkScreen.en : P.checkScreen.hi
-    if (hasClip(lang, fallbackText)) {
-      const r = await playClip(lang, fallbackText)
-      if (r === 'ok') {
-        setStatus({ blocked: false })
-        return
+  // 4. Browser speechSynthesis stalled on a custom word (like a name), so still
+  // speak every structured part we DO have as an MP3 clip (age, duration,
+  // symptoms, "Sahi hai?") — never tell a non-reading user to read the screen.
+  if (parts && gen === speechGen) {
+    let playedAny = false
+    for (const pt of parts) {
+      if (gen !== speechGen) return
+      const t = lang === 'en' ? pt.en : pt.hi
+      if (hasClip(lang, t)) {
+        const r = await playClip(lang, t)
+        if (r === 'ok') playedAny = true
       }
+    }
+    if (playedAny) {
+      setStatus({ blocked: false })
+      return
     }
   }
 
