@@ -101,6 +101,29 @@ export default function Visit({
 
       <ReplyBox say={saathi.say} lang={lang} onReplay={saathi.replay} canReplay={status !== 'speaking'} />
 
+      {saathi.briefingMode && (
+        <div className="briefing-followups" aria-label="Briefing follow-up questions">
+          <div className="muted tiny">💬 {t('बोलकर पूछें या नीचे छूकर पूछें:', 'Ask by voice or tap a follow-up:')}</div>
+          <div className="topic-row">
+            <button className="chip topic" onClick={() => saathi.askBriefing(t('किस बच्चे के टीके बाकी हैं?', 'Which child has overdue vaccines?'))}>
+              💉 {t('किसके टीके बाकी हैं?', 'Overdue vaccines?')}
+            </button>
+            <button className="chip topic" onClick={() => saathi.askBriefing(t('अर्जेंट केस कौन से हैं?', 'Which cases are urgent?'))}>
+              🚨 {t('अर्जेंट केस?', 'Urgent cases?')}
+            </button>
+            <button className="chip topic" onClick={() => saathi.askBriefing(t('बिसवां में कौन कौन बीमार है?', 'Who is sick in Biswan?'))}>
+              📍 {t('बिसवां के केस?', 'Biswan cases?')}
+            </button>
+            <button className="chip topic" onClick={() => saathi.askBriefing(t('ओआरएस कैसे बनाएँ?', 'How to make ORS?'))}>
+              💧 {t('ओआरएस कैसे बनाएँ?', 'How to make ORS?')}
+            </button>
+            <button className="chip soft" onClick={() => saathi.askBriefing('नहीं')}>
+              ✕ {t('बस हो गया', 'Done')}
+            </button>
+          </div>
+        </div>
+      )}
+
       {!resultCase && (
         <>
           <MicButton

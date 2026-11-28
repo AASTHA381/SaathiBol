@@ -30,4 +30,20 @@ describe('voice-first UX: commands & warm Didi phrases', () => {
     expect(P.savedOnline.hi).toContain('दीदी')
     expect(P.briefingIntro.hi).toContain('दीदी')
   })
+
+  it('answers morning briefing follow-up questions from live cases, vaccines & offline Q&A', async () => {
+    const { answerBriefingQuestion } = await import('../src/lib/analytics.js')
+    const { emptyPatient } = await import('../src/lib/engine.js')
+    const now = Date.now()
+    const cases = [
+      { id: 'u1', createdAt: new Date(now - 3600e3).toISOString(), level: 'urgent', patient: { ...emptyPatient(), name: 'Sunita Devi', village: 'Biswan', age: 28, pregnant: true, symptoms: ['fever'] } },
+      { id: 'c1', createdAt: new Date(now - 3600e3).toISOString(), level: 'phc', patient: { ...emptyPatient(), name: 'Geeta', village: 'Biswan', age: 4, symptoms: ['diarrhea', 'vomiting'] } },
+      { id: 'c2', createdAt: new Date(now - 7200e3).toISOString(), level: 'home', patient: { ...emptyPatient(), name: 'Raju', village: 'Biswan', age: 30, symptoms: ['diarrhea'] } },
+      { id: 'c3', createdAt: new Date(now - 9000e3).toISOString(), level: 'home', patient: { ...emptyPatient(), name: 'Pinky', village: 'Biswan', age: 7, symptoms: ['diarrhea'] } },
+    ]
+    expect(answerBriefingQuestion('किस बच्चे के टीके बाकी हैं?', cases, {}, now).hi).toContain('Geeta')
+    expect(answerBriefingQuestion('अर्जेंट केस कौन से हैं?', cases, {}, now).hi).toContain('Sunita Devi')
+    expect(answerBriefingQuestion('बिसवां में कौन कौन बीमार है?', cases, {}, now).hi).toContain('Biswan')
+    expect(answerBriefingQuestion('ओआरएस कैसे बनाएँ?', cases, {}, now).hi).toContain('ओआरएस')
+  })
 })

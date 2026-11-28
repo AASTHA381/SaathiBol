@@ -207,6 +207,8 @@ export const P = {
   briefingOutbreak: mk('बिसवां में दस्त के केस बढ़े हैं। पानी और ओआरएस पर ध्यान दीजिए।', 'Biswan mein dast ke case badhe hain. Paani aur ORS par dhyaan dijiye.', 'Diarrhoea cases are up in Biswan. Focus on clean water and ORS.'),
   briefingVaccines: mk('कुछ बच्चों के टीके बाकी हैं। आज फॉलो-अप कीजिए।', 'Kuch bachchon ke teeke baaki hain. Aaj follow-up kijiye.', 'Some children have overdue vaccines. Follow up today.'),
   briefingClear: mk('आज सब सामान्य है। नया मरीज़ देखने के लिए माइक दबाइए।', 'Aaj sab saamanya hai. Naya mareez dekhne ke liye mic dabaiye.', 'Everything looks calm today. Tap the mic for your next visit.'),
+  briefingAskFollowup: mk('कुछ और पूछना है दीदी? बोलकर पूछिए।', 'Kuch aur poochna hai Didi? Bolkar poochiye.', 'Any follow-up question Didi? Please ask.'),
+  briefingDone: mk('ठीक है दीदी। नया मरीज़ देखने के लिए माइक दबाइए।', 'Theek hai Didi. Naya mareez dekhne ke liye mic dabaiye.', 'Okay Didi. Tap the mic when ready for a patient.'),
 }
 
 export const DISCLAIMER = mk('डेमो है, चिकित्सा सलाह नहीं।', 'Demo hai, medical salah nahi.', 'Demo only, not medical advice')

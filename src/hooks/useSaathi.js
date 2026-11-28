@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { buildTrendSummary } from '../lib/analytics.js'
+import { answerBriefingQuestion, buildTrendSummary } from '../lib/analytics.js'
 import { SAMPLES } from '../lib/demo.js'
 import { backToCapture, emptyPatient, fromPicker, newSession, pickerNow, previewPatient, start, step } from '../lib/engine.js'
 import { P, pick } from '../lib/phrases.js'
 import { scanSensitive } from '../lib/sensitive.js'
 import { buildCase, loadCases, loadVaccines, saveCase } from '../lib/storage.js'
-import { detectVoiceCommand } from '../lib/text.js'
+import { detectVoiceCommand, parseYesNo } from '../lib/text.js'
 import { ageInMonths, evaluateVaccines, patientVaccineKey } from '../lib/vaccines.js'
 import { playHeardChime, playListenChime, playSavedChime } from '../speech/chimes.js'
 import { createAdapter, realSpeechSupported } from '../speech/index.js'
@@ -32,6 +32,7 @@ export function useSaathi({ ptt, privateMode, headphonesOk, online, onCommand })
   const [voice, setVoice] = useState(getTtsStatus)
   const [photo, setPhotoState] = useState(null)
   const [disambiguate, setDisambiguate] = useState(null)
+  const [briefingMode, setBriefingMode] = useState(false)
 
   const sessionRef = useRef(newSession('hi'))
   const photoRef = useRef(null)
@@ -327,6 +328,7 @@ export function useSaathi({ ptt, privateMode, headphonesOk, online, onCommand })
     pendingTapRef.current = null
     skipRef.current = false
     setRunning(false)
+    setBriefingMode(false)
     setStatus('idle')
   }
 
@@ -376,6 +378,7 @@ export function useSaathi({ ptt, privateMode, headphonesOk, online, onCommand })
     if (ctlRef.current) ctlRef.current.finish(utt)
     else if (running) {
       pendingTapRef.current = utt
+      skipRef.current = true
       stopSpeaking()
     }
   }
@@ -418,7 +421,7 @@ export function useSaathi({ ptt, privateMode, headphonesOk, online, onCommand })
     setStatus('idle')
   }
 
-  // 1-tap voice Morning Briefing ("आज का काम सुनें") built from live local/synced data.
+  // 1-tap voice Morning Briefing ("आज का काम सुनें") + interactive voice follow-up Q&A!
   const playBriefing = async () => {
     stopAll()
     primeTts()
@@ -428,8 +431,47 @@ export function useSaathi({ ptt, privateMode, headphonesOk, online, onCommand })
     if (summary.alerts.length > 0) lines.push(P.briefingOutbreak)
     if (summary.overdueChildren > 0) lines.push(P.briefingVaccines)
     if (lines.length === 1) lines.push(P.briefingClear)
-    await speak(lines, id, { remember: true })
-    if (id === runRef.current) setStatus('idle')
+    lines.push(P.briefingAskFollowup)
+
+    await prepareRun(null)
+    if (id !== runRef.current) return
+    setRunning(true)
+    setBriefingMode(true)
+
+    let toSpeak = lines
+    while (id === runRef.current) {
+      if (!(await speak(toSpeak, id, { remember: true }))) return
+      const u = await listenOnce(id)
+      if (id !== runRef.current || u.cancelled) return
+      if (u.silence || u.error) {
+        setBriefingMode(false)
+        return endRun(id)
+      }
+      const text = (u.text || '').trim()
+      if (!text) continue
+      setTranscript(scanSensitive(text).text)
+
+      const cmd = detectVoiceCommand(text)
+      if (cmd === 'new_patient') return newPatient()
+      if (cmd === 'hide_screen' || cmd === 'open_ask') {
+        stopAll()
+        optsRef.current.onCommand?.(cmd)
+        return
+      }
+      if (parseYesNo(text) === 'no' || /बस|धन्यवाद|thank|done|stop|band/i.test(text)) {
+        await speak([P.briefingDone], id, { remember: false })
+        setBriefingMode(false)
+        return endRun(id)
+      }
+
+      const answer = answerBriefingQuestion(text, loadCases(), loadVaccines())
+      toSpeak = [answer, P.briefingAskFollowup]
+    }
+  }
+
+  const askBriefing = (text) => {
+    primeTts()
+    deliver({ text, alternatives: [{ text, confidence: 1 }], confidence: 1, noisy: false })
   }
 
   const openPicker = () => {
@@ -495,8 +537,10 @@ export function useSaathi({ ptt, privateMode, headphonesOk, online, onCommand })
     photo,
     setPhoto,
     disambiguate,
+    briefingMode,
     testVoice,
     playBriefing,
+    askBriefing,
     meter,
     begin: () => begin(),
     stop,

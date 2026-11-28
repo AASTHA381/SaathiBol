@@ -1,6 +1,8 @@
+import { answerLocal } from './knowledge.js'
+import { mk } from './phrases.js'
 import { CLUSTERS, WINDOW_HOURS, detectOutbreaks } from './radar.js'
 import { SYMPTOMS } from './symptoms.js'
-import { phoneticKey } from './text.js'
+import { normalize, phoneticKey } from './text.js'
 import { ageInMonths, evaluateVaccines, patientVaccineKey } from './vaccines.js'
 
 // Builds a concise 72-hour supervisor brief from local/synced cases.
@@ -38,6 +40,80 @@ export function buildTrendSummary(cases, vaccines = {}, now = Date.now()) {
   if (pendingPhotos > 0) lines.push(`${pendingPhotos} symptom photo${pendingPhotos > 1 ? 's' : ''} waiting for review.`)
 
   return { recentCount: recent.length, urgent, phc, pendingPhotos, overdueChildren, alerts, lines }
+}
+
+// Answers a voice follow-up question right after the Morning Briefing, using
+// ONLY live local/synced cases + vaccines + the 22-topic offline knowledge base
+// (zero hallucination, works 100% offline).
+export function answerBriefingQuestion(question, cases, vaccines = {}, now = Date.now()) {
+  const t = normalize(question)
+
+  // 1. Which children have overdue/due vaccines?
+  if (/\b(?:tika|teeka|vaccin\w*|polio|bcg)\b|टीक[ेा]|टिक[ेा]|वैक्सीन/.test(t)) {
+    const dueKids = []
+    const seen = new Set()
+    for (const c of cases) {
+      const m = ageInMonths(c.patient)
+      if (m == null) continue
+      const k = patientVaccineKey(c.patient) || c.id
+      if (seen.has(k)) continue
+      seen.add(k)
+      const vax = evaluateVaccines(m, (patientVaccineKey(c.patient) && vaccines[patientVaccineKey(c.patient)]) || [])
+      if (vax.overdue.length > 0 || vax.due.length > 0) {
+        dueKids.push({ name: c.patient.name || 'Unnamed', village: c.patient.village || '', overdue: vax.overdue.length, due: vax.due.length })
+      }
+    }
+    if (!dueKids.length) {
+      return mk('अभी किसी बच्चे का टीका बाकी नहीं है।', 'Abhi kisi bachche ka teeka baaki nahi hai.', 'No children currently have overdue vaccines.')
+    }
+    const listHi = dueKids.slice(0, 3).map((k) => `${k.name}${k.village ? ` (${k.village})` : ''} के ${k.overdue + k.due} टीके`).join(', ')
+    const listEn = dueKids.slice(0, 3).map((k) => `${k.name}${k.village ? ` (${k.village})` : ''}: ${k.overdue + k.due} due`).join(', ')
+    return mk(`${listHi} बाकी हैं।`, `${listEn} baaki hain.`, `Vaccines pending: ${listEn}.`)
+  }
+
+  // 2. Which cases are Urgent?
+  if (/\b(?:urgent|gambhir|emergency|khatr\w*)\b|अर्जेंट|गंभीर|खतर/.test(t)) {
+    const urg = cases.filter((c) => c.level === 'urgent' && !c.patient?.private).slice(0, 3)
+    if (!urg.length) {
+      return mk('अभी कोई अर्जेंट केस नहीं है।', 'Abhi koi urgent case nahi hai.', 'There are no urgent cases right now.')
+    }
+    const namesHi = urg.map((c) => `${c.patient.name || 'मरीज़'}${c.patient.village ? ` (${c.patient.village})` : ''}`).join(', ')
+    const namesEn = urg.map((c) => `${c.patient.name || 'Patient'}${c.patient.village ? ` (${c.patient.village})` : ''}`).join(', ')
+    return mk(`अर्जेंट केस: ${namesHi}। इन्हें आज ही पीएचसी भेजिए।`, `Urgent cases: ${namesEn}. Inhe aaj hi PHC bhejiye.`, `Urgent cases: ${namesEn}. Send to PHC today.`)
+  }
+
+  // 3. Outbreak / village cluster details ("बिसवां में कौन बीमार है", "दस्त के कितने केस")
+  if (/\b(?:outbreak|cluster|bimari|bimar|kitne\s*case|kaun\s*kaun)\b|बिसवां|बिसवा|बीमार|कितने\s*केस|कौन\s*कौन|फैलाव/.test(t)) {
+    const { alerts } = detectOutbreaks(cases, now)
+    if (!alerts.length) {
+      return mk('अभी किसी गाँव में बीमारी का फैलाव नहीं है।', 'Abhi kisi gaon mein bimari ka failav nahi hai.', 'No village outbreak clusters right now.')
+    }
+    const top = alerts[0]
+    const cl = CLUSTERS[top.cluster]
+    const names = top.cases
+      .filter((c) => !c.patient?.private)
+      .slice(0, 3)
+      .map((c) => c.patient.name || 'मरीज़')
+      .join(', ')
+    return mk(
+      `${top.village} में ${cl.hi} के ${top.count} केस हैं: ${names}।`,
+      `${top.village} mein ${cl.en.toLowerCase()} ke ${top.count} case hain: ${names}.`,
+      `${top.count} ${cl.en.toLowerCase()} cases in ${top.village}: ${names}.`,
+    )
+  }
+
+  // 4. Otherwise answer any health question from the 22-topic offline knowledge base!
+  const local = answerLocal(question)
+  if (local.matched) {
+    return mk(local.answer.hi, local.answer.en, local.answer.en)
+  }
+
+  // 5. Honest fallback if not in database or knowledge base
+  return mk(
+    'यह जानकारी मेरे पास नहीं है दीदी। आप टीके, अर्जेंट केस, गाँव के केस, या ओआरएस के बारे में पूछ सकती हैं।',
+    'Yeh jankari mere paas nahi hai Didi. Aap teeke, urgent case, gaon ke case, ya ORS ke baare mein pooch sakti hain.',
+    'I do not have that information Didi. You can ask about vaccines, urgent cases, village clusters, or ORS.',
+  )
 }
 
 // Real Uttar Pradesh (UP) village & block GPS coordinates (Sitapur / Barabanki / Lucknow / Unnao belt).
