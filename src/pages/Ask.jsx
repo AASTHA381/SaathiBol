@@ -15,10 +15,13 @@ export default function Ask({ lang, setLang }) {
   const [result, setResult] = useState(null)
   const [note, setNote] = useState(null)
   const adapter = useRef(null)
+  const listeningRef = useRef(false)
+  const interimRef = useRef('')
   const t = (hi, en) => (lang === 'en' ? en : hi)
 
   useEffect(
     () => () => {
+      listeningRef.current = false
       adapter.current?.abort()
       cancelSpeech()
     },
@@ -29,6 +32,8 @@ export default function Ask({ lang, setLang }) {
 
   const ask = async (q) => {
     primeTts()
+    listeningRef.current = false
+    adapter.current?.abort()
     const sens = scanSensitive(q)
     setQuestion(sens.text)
     setNote(null)
@@ -48,28 +53,76 @@ export default function Ask({ lang, setLang }) {
     speakAnswer(res.answer)
   }
 
-  const listen = () => {
-    primeTts()
-    if (state.kind === 'listening') return adapter.current?.stop()
-    if (!WebSpeechAdapter.isSupported()) return setNote('nomic')
-    cancelSpeech()
-    setResult(null)
-    adapter.current = new WebSpeechAdapter()
-    setState({ kind: 'listening' })
+  const startListening = (restartsLeft = 3) => {
+    if (!listeningRef.current) return
+    adapter.current = new WebSpeechAdapter({ endpointMs: 1400 })
     adapter.current.start({
       lang: lang === 'en' ? 'en-IN' : 'hi-IN',
-      onInterim: (x) => setQuestion(scanSensitive(x).text),
-      onResult: (r) => ask(r.text),
-      onEnd: () => setState({ kind: 'idle' }),
-      onError: () => {
-        setNote('nomic')
+      onInterim: (x) => {
+        interimRef.current = x
+        setQuestion(scanSensitive(x).text)
+      },
+      onResult: (r) => {
+        listeningRef.current = false
+        if (r?.text?.trim()) ask(r.text)
+        else setState({ kind: 'idle' })
+      },
+      onEnd: () => {
+        if (!listeningRef.current) return
+        // If user already spoke something, answer it; otherwise keep listening briefly if browser ended early.
+        if (interimRef.current.trim()) {
+          const text = interimRef.current
+          interimRef.current = ''
+          listeningRef.current = false
+          return ask(text)
+        }
+        if (restartsLeft > 0) {
+          setTimeout(() => startListening(restartsLeft - 1), 150)
+        } else {
+          listeningRef.current = false
+          setNote('no-speech')
+          setState({ kind: 'idle' })
+        }
+      },
+      onError: (code) => {
+        listeningRef.current = false
+        setNote(code === 'network' ? 'offline' : code === 'not-allowed' || code === 'service-not-allowed' ? 'denied' : 'nomic')
         setState({ kind: 'idle' })
       },
     })
   }
 
+  const listen = () => {
+    primeTts()
+    if (state.kind === 'listening') {
+      if (interimRef.current.trim()) {
+        const text = interimRef.current
+        interimRef.current = ''
+        listeningRef.current = false
+        adapter.current?.abort()
+        return ask(text)
+      }
+      listeningRef.current = false
+      adapter.current?.abort()
+      setState({ kind: 'idle' })
+      return
+    }
+    if (!WebSpeechAdapter.isSupported()) return setNote('nomic')
+    cancelSpeech()
+    setNote(null)
+    setResult(null)
+    setQuestion('')
+    interimRef.current = ''
+    listeningRef.current = true
+    setState({ kind: 'listening' })
+    startListening(3)
+  }
+
   const notes = {
     nomic: t('इस ब्राउज़र में आवाज़ नहीं चलेगी। नीचे से विषय चुनिए।', 'Voice is not available here. Pick a topic below.'),
+    denied: t('माइक की अनुमति नहीं मिली। ब्राउज़र में माइक अनुमति दें या नीचे से विषय चुनिए।', 'Microphone permission denied. Allow mic access or pick a topic below.'),
+    offline: t('इंटरनेट नहीं है, इसलिए आवाज़ पहचान बंद है। नीचे से विषय चुनिए — जवाब ऑफ़लाइन चलते हैं।', 'Offline — voice recognition needs internet. Pick a topic below; all answers work offline.'),
+    'no-speech': t('कोई आवाज़ नहीं सुनाई दी। फिर से दबाकर बोलिए।', 'No speech heard. Tap again and speak your question.'),
     'cloud-failed': t('क्लाउड जवाब नहीं मिला, फ़ोन में रखा जवाब दिखा रहे हैं।', 'Cloud answer unavailable, showing the on-device answer.'),
   }
 
@@ -85,8 +138,36 @@ export default function Ask({ lang, setLang }) {
 
       <section className="card ask">
         <button className={`ask-mic ${state.kind === 'listening' ? 'live' : ''}`} onClick={listen} disabled={state.kind === 'loading'}>
-          🎙️ {state.kind === 'listening' ? t('सुन रहा हूँ… रोकने के लिए दबाइए', 'Listening… tap to stop') : t('बोलकर पूछिए', 'Ask by voice')}
+          🎙️ {state.kind === 'listening' ? t('सुन रहा हूँ… बोलिए (रोकने के लिए दबाएँ)', 'Listening… speak now (tap to stop)') : t('बोलकर पूछिए', 'Ask by voice')}
         </button>
+
+        {state.kind === 'listening' && (
+          <div className="rec-badge on" role="status">
+            <span className="dot" /> {t('माइक चालू है — अपना सवाल बोलिए', 'Mic is live — speak your question')}
+          </div>
+        )}
+
+        {note && note !== 'key' && <div className="banner warn">{notes[note]}</div>}
+        {question && <div className="transcript has">“{question}”</div>}
+        {state.kind === 'loading' && <p className="muted">…</p>}
+
+        {state.kind === 'answer' && result && (
+          <section className="answer-card" aria-live="polite">
+            <div className="answer-title">
+              {result.source === 'cloud' ? '☁️' : '📱'} {lang === 'en' ? result.title.en : result.title.hi}
+            </div>
+            <div className="answer-text">{lang === 'en' ? result.answer.en : result.answer.hi}</div>
+            <div className="answer-actions">
+              <button onClick={() => { primeTts(); speakAnswer(result.answer) }}>🔊 {t('दोबारा सुनें', 'Replay')}</button>
+            </div>
+            <div className="demo-line">
+              <strong>Demo only, not medical advice</strong>
+              <div>{t('ख़तरे के संकेत हों तो तुरंत पीएचसी भेजिए।', 'For any danger sign, send to the PHC at once.')}</div>
+            </div>
+            <div className="muted tiny">{result.source === 'cloud' ? t('क्लाउड से (सिर्फ़ सवाल का टेक्स्ट भेजा गया)', 'From the cloud (only the question text was sent)') : t('फ़ोन में रखे जवाब से · ऑफ़लाइन चलता है', 'From on-device guidance · works offline')}</div>
+          </section>
+        )}
+
         <div className="seg">
           <button className={lang === 'hi' ? 'sel' : ''} onClick={() => setLang('hi')}>हिंदी</button>
           <button className={lang === 'en' ? 'sel' : ''} onClick={() => setLang('en')}>English</button>
@@ -110,27 +191,6 @@ export default function Ask({ lang, setLang }) {
           </button>
         </div>
       </section>
-
-      {note && note !== 'key' && <div className="banner warn">{notes[note]}</div>}
-      {question && <div className="transcript has">“{question}”</div>}
-      {state.kind === 'loading' && <p className="muted">…</p>}
-
-      {state.kind === 'answer' && result && (
-        <section className="answer-card" aria-live="polite">
-          <div className="answer-title">
-            {result.source === 'cloud' ? '☁️' : '📱'} {lang === 'en' ? result.title.en : result.title.hi}
-          </div>
-          <div className="answer-text">{lang === 'en' ? result.answer.en : result.answer.hi}</div>
-          <div className="answer-actions">
-            <button onClick={() => { primeTts(); speakAnswer(result.answer) }}>🔊 {t('दोबारा सुनें', 'Replay')}</button>
-          </div>
-          <div className="demo-line">
-            <strong>Demo only, not medical advice</strong>
-            <div>{t('ख़तरे के संकेत हों तो तुरंत पीएचसी भेजिए।', 'For any danger sign, send to the PHC at once.')}</div>
-          </div>
-          <div className="muted tiny">{result.source === 'cloud' ? t('क्लाउड से (सिर्फ़ सवाल का टेक्स्ट भेजा गया)', 'From the cloud (only the question text was sent)') : t('फ़ोन में रखे जवाब से · ऑफ़लाइन चलता है', 'From on-device guidance · works offline')}</div>
-        </section>
-      )}
     </main>
   )
 }
