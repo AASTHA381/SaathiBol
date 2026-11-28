@@ -223,3 +223,9 @@ h2, h3 { margin: 0; }
 .ask-suggest .pill { text-align: left; font-size: 1rem; }
 .ask-answer { background: #f0f7f6; border-radius: 12px; padding: 12px 14px; font-size: 1.1rem; line-height: 1.5; white-space: pre-wrap; }
 .ask-key { margin-top: 6px; }
+
+/* Crash recovery */
+.crash { padding-top: 40px; align-items: stretch; }
+.crash h1 { font-size: 1.6rem; margin: 0; }
+.primary-big { padding: 18px; border-radius: 16px; border: 0; background: var(--brand); color: #fff; font-weight: 800; font-size: 1.2rem; }
+.crash-detail { background: #101828; color: #fda29b; padding: 12px; border-radius: 12px; font-size: 0.75rem; white-space: pre-wrap; word-break: break-word; }
