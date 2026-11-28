@@ -182,8 +182,8 @@ export const QUESTIONS = {
 export const YES_NO_KEYS = ['pregnant', 'abdominal', 'bleeding', 'fever', 'breathing']
 
 export const P = {
-  greeting: mk('नमस्ते। मरीज़ के बारे में बताइए।', 'Namaste. Mareez ke baare mein bataiye.', 'Hello. Tell me about the patient.'),
-  silence: mk('बोलिए, मैं सुन रहा हूँ।', 'Boliye, main sun raha hoon.', 'Please speak. I am listening.'),
+  greeting: mk('नमस्ते दीदी। मरीज़ के बारे में बताइए।', 'Namaste Didi. Mareez ke baare mein bataiye.', 'Hello Didi. Tell me about the patient.'),
+  silence: mk('बोलिए दीदी, मैं सुन रहा हूँ।', 'Boliye Didi, main sun raha hoon.', 'Please speak Didi, I am listening.'),
   unclear: mk('आवाज़ साफ़ नहीं आई, फिर से बोलिए।', 'Awaaz saaf nahi aayi, phir se boliye.', 'I could not hear clearly. Please say it again.'),
   pickIcons: mk('कोई बात नहीं। आइकन छूकर चुनिए।', 'Koi baat nahi. Icon chhukar chuniye.', 'No problem. Please tap the icons.'),
   offline: mk('इंटरनेट नहीं है। आइकन छूकर चुनिए।', 'Internet nahi hai. Icon chhukar chuniye.', 'No internet. Please tap the icons.'),
@@ -193,8 +193,8 @@ export const P = {
   askAgain: mk('समझ नहीं आया। फिर से बताइए।', 'Samajh nahi aaya. Phir se bataiye.', 'I did not understand. Please say it again.'),
   switchedHi: mk('ठीक है, अब हिंदी में।', 'Theek hai, ab Hindi mein.', 'Okay, now in Hindi.'),
   switchedEn: mk('ठीक है, अब अंग्रेज़ी में।', 'Theek hai, ab English mein.', 'Okay, now in English.'),
-  savedOnline: mk('केस सेव हो गया। ए एन एम को भेज दिया।', 'Case save ho gaya. ANM ko bhej diya.', 'Case saved and sent to the ANM.'),
-  savedOffline: mk('केस सेव हो गया। इंटरनेट आने पर भेजेंगे।', 'Case save ho gaya. Internet aane par bhejenge.', 'Case saved. It will be sent when you are online.'),
+  savedOnline: mk('बहुत अच्छा दीदी, केस सेव हो गया। ए एन एम को भेज दिया।', 'Bahut achha Didi, case save ho gaya. ANM ko bhej diya.', 'Well done Didi, case saved and sent to the ANM.'),
+  savedOffline: mk('बहुत अच्छा दीदी, केस सेव हो गया। इंटरनेट आने पर भेजेंगे।', 'Bahut achha Didi, case save ho gaya. Internet aane par bhejenge.', 'Well done Didi, case saved. It will be sent when online.'),
   paused: mk('माइक दबाइए और बोलिए।', 'Mic dabaiye aur boliye.', 'Press the mic and speak.'),
   headphones: mk('प्राइवेट मोड: हेडफ़ोन लगाइए।', 'Private mode: headphone lagaiye.', 'Private mode: please connect headphones.'),
   vaccineOverdue: mk('इस बच्चे के कुछ टीके देरी से बाकी हैं।', 'Is bachche ke kuch teeke deri se baaki hain.', 'This child has overdue vaccines.'),
@@ -203,6 +203,10 @@ export const P = {
   returningConfirmPrompt: mk('क्या यही मरीज़ हैं?', 'Kya yahi mareez hain?', 'Is this the same patient?'),
   returningAskChange: mk('आज हालत बदली है, या कोई नई तकलीफ़ है?', 'Aaj haalat badli hai, ya koi nayi takleef hai?', 'Has the condition changed today, or any new symptom?'),
   returningNewPatient: mk('ठीक है, नया मरीज़। उम्र और तकलीफ़ बताइए।', 'Theek hai, naya mareez. Umar aur takleef bataiye.', 'Okay, new patient. Please tell me the age and symptoms.'),
+  briefingIntro: mk('नमस्ते दीदी। आज का काम सुनिए।', 'Namaste Didi. Aaj ka kaam suniye.', 'Hello Didi. Here is today’s briefing.'),
+  briefingOutbreak: mk('बिसवां में दस्त के केस बढ़े हैं। पानी और ओआरएस पर ध्यान दीजिए।', 'Biswan mein dast ke case badhe hain. Paani aur ORS par dhyaan dijiye.', 'Diarrhoea cases are up in Biswan. Focus on clean water and ORS.'),
+  briefingVaccines: mk('कुछ बच्चों के टीके बाकी हैं। आज फॉलो-अप कीजिए।', 'Kuch bachchon ke teeke baaki hain. Aaj follow-up kijiye.', 'Some children have overdue vaccines. Follow up today.'),
+  briefingClear: mk('आज सब सामान्य है। नया मरीज़ देखने के लिए माइक दबाइए।', 'Aaj sab saamanya hai. Naya mareez dekhne ke liye mic dabaiye.', 'Everything looks calm today. Tap the mic for your next visit.'),
 }
 
 export const DISCLAIMER = mk('डेमो है, चिकित्सा सलाह नहीं।', 'Demo hai, medical salah nahi.', 'Demo only, not medical advice')
@@ -211,7 +215,7 @@ export const LEVEL = {
   urgent: {
     label: mk('अर्जेंट', 'Urgent', 'Urgent'),
     action: mk('आज ही पीएचसी भेजिए', 'Aaj hi PHC bhejiye', 'Send to PHC today'),
-    say: [mk('अर्जेंट। इन्हें आज ही पीएचसी भेजिए।', 'Urgent. Inhe aaj hi PHC bhejiye.', 'Urgent. Send the patient to the PHC today.')],
+    say: [mk('घबराइए मत दीदी। इन्हें आज ही पीएचसी भेजिए।', 'Ghabraiye mat Didi. Inhe aaj hi PHC bhejiye.', 'Do not worry Didi. Send the patient to the PHC today.')],
   },
   phc: {
     label: mk('पीएचसी जाएँ', 'PHC visit', 'PHC visit'),

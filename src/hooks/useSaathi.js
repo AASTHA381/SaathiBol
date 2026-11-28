@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
+import { buildTrendSummary } from '../lib/analytics.js'
 import { SAMPLES } from '../lib/demo.js'
 import { backToCapture, emptyPatient, fromPicker, newSession, pickerNow, previewPatient, start, step } from '../lib/engine.js'
 import { P, pick } from '../lib/phrases.js'
 import { scanSensitive } from '../lib/sensitive.js'
 import { buildCase, loadCases, loadVaccines, saveCase } from '../lib/storage.js'
+import { detectVoiceCommand } from '../lib/text.js'
 import { ageInMonths, evaluateVaccines, patientVaccineKey } from '../lib/vaccines.js'
+import { playHeardChime, playListenChime, playSavedChime } from '../speech/chimes.js'
 import { createAdapter, realSpeechSupported } from '../speech/index.js'
 import { MicMeter } from '../speech/micMeter.js'
 import { cancelSpeech, checkVoices, getTtsStatus, primeTts, speakText, subscribeTts } from '../speech/tts.js'
@@ -14,7 +17,7 @@ const MAX_SILENCE_PROMPTS = 3
 
 // Orchestrates one visit: speak -> listen -> engine step -> speak ... It owns
 // all the audio side effects; the dialogue itself lives in lib/engine.js.
-export function useSaathi({ ptt, privateMode, headphonesOk, online }) {
+export function useSaathi({ ptt, privateMode, headphonesOk, online, onCommand }) {
   const [status, setStatus] = useState('idle') // idle | speaking | listening | hearing | waiting
   const [running, setRunning] = useState(false)
   const [say, setSay] = useState([P.greeting])
@@ -51,8 +54,10 @@ export function useSaathi({ ptt, privateMode, headphonesOk, online }) {
   const demoIdx = useRef(0)
   const optsRef = useRef({})
   useEffect(() => {
-    optsRef.current = { ptt, privateMode, headphonesOk, online }
+    optsRef.current = { ptt, privateMode, headphonesOk, online, onCommand }
   })
+
+  const canChime = () => !(optsRef.current.privateMode && !optsRef.current.headphonesOk)
 
   useEffect(() => {
     checkVoices()
@@ -160,6 +165,7 @@ export function useSaathi({ ptt, privateMode, headphonesOk, online }) {
       const begin = () => {
         if (finished) return
         meter.reset()
+        if (canChime()) playListenChime()
         setStatus('listening')
         adapter.start({
           lang: locale,
@@ -171,9 +177,14 @@ export function useSaathi({ ptt, privateMode, headphonesOk, online }) {
           },
           onInterim: (text) => {
             setTranscript(scanSensitive(text).text)
-            if (sessionRef.current.current.kind === 'capture') setPatient(previewPatient(sessionRef.current, text))
+            if (!detectVoiceCommand(text) && sessionRef.current.current.kind === 'capture') {
+              setPatient(previewPatient(sessionRef.current, text))
+            }
           },
-          onResult: (r) => finish({ ...r, noisy: r.noisy ?? meter.noisy }),
+          onResult: (r) => {
+            if (canChime()) playHeardChime()
+            finish({ ...r, noisy: r.noisy ?? meter.noisy })
+          },
           onEnd: () => {
             if (finished) return
             if (isPtt || heard) return finish({ empty: true })
@@ -202,6 +213,7 @@ export function useSaathi({ ptt, privateMode, headphonesOk, online }) {
     setExpect(o.expect)
     setTranscript('')
     if (o.finished) {
+      if (canChime()) playSavedChime()
       const c = saveCase(
         buildCase({ ...o.finished, source: mockRef.current ? 'demo' : o.finished.source, photo: photoRef.current }),
       )
@@ -267,6 +279,29 @@ export function useSaathi({ ptt, privateMode, headphonesOk, online }) {
           continue
         }
         u.empty = true
+      }
+
+      // Hands-free Hindi & English voice commands ("दोबारा बोलो", "नया मरीज़", "स्क्रीन छुपाओ", "सवाल पूछना है", "आज का काम").
+      const cmd = detectVoiceCommand(u.text || '')
+      if (cmd === 'replay') {
+        o = { ...o, say: lastSayRef.current }
+        remember = false
+        continue
+      }
+      if (cmd === 'new_patient') {
+        newPatient()
+        return
+      }
+      if (cmd === 'hide_screen' || cmd === 'open_ask') {
+        stopAll()
+        setPatient(sessionRef.current.patient)
+        setTranscript('')
+        optsRef.current.onCommand?.(cmd)
+        return
+      }
+      if (cmd === 'briefing') {
+        playBriefing()
+        return
       }
 
       setTranscript(scanSensitive(u.text || '').text)
@@ -383,6 +418,20 @@ export function useSaathi({ ptt, privateMode, headphonesOk, online }) {
     setStatus('idle')
   }
 
+  // 1-tap voice Morning Briefing ("आज का काम सुनें") built from live local/synced data.
+  const playBriefing = async () => {
+    stopAll()
+    primeTts()
+    const id = runRef.current
+    const summary = buildTrendSummary(loadCases(), loadVaccines())
+    const lines = [P.briefingIntro]
+    if (summary.alerts.length > 0) lines.push(P.briefingOutbreak)
+    if (summary.overdueChildren > 0) lines.push(P.briefingVaccines)
+    if (lines.length === 1) lines.push(P.briefingClear)
+    await speak(lines, id, { remember: true })
+    if (id === runRef.current) setStatus('idle')
+  }
+
   const openPicker = () => {
     stopAll()
     setNotice(null)
@@ -447,6 +496,7 @@ export function useSaathi({ ptt, privateMode, headphonesOk, online }) {
     setPhoto,
     disambiguate,
     testVoice,
+    playBriefing,
     meter,
     begin: () => begin(),
     stop,

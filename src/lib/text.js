@@ -83,6 +83,29 @@ export function detectLangSwitch(input = '') {
   return null
 }
 
+// Hands-free Hindi & English voice commands usable anywhere in the flow.
+export function detectVoiceCommand(input = '') {
+  const t = normalize(input)
+  const toks = t.split(/[\s,]+/).filter(Boolean)
+  if (toks.length === 0 || toks.length > 6) return null
+  if (/\b(?:replay|repeat)\b|dobara\s*(?:bolo|batao|sunao)|phir\s*se\s*(?:bolo|batao|sunao)|दोबारा\s*(?:बोलो|बताओ|सुनाओ)|फिर\s*से\s*(?:बोलो|बताओ|सुनाओ)/.test(t)) {
+    return 'replay'
+  }
+  if (/\bnew\s*patient\b|naya\s*marez|shuru\s*se|नया\s*मरीज|नया\s*केस|शुरू\s*से/.test(t)) {
+    return 'new_patient'
+  }
+  if (/\bhide\s*scr[ie]+n\b|scr[ie]+n\s*chh?upa|chh?upa\s*do|स्क्रीन\s*छुपा|छुपा\s*दो|सुरक्षित\s*स्क्रीन/.test(t)) {
+    return 'hide_screen'
+  }
+  if (/\bask\s*(?:a\s*)?question\b|sawal\s*puchh|स्वास्थ्य\s*सवाल|सवाल\s*पूछ/.test(t)) {
+    return 'open_ask'
+  }
+  if (/\bmorning\s*briefing\b|\btoday'?s?\s*briefing\b|aj\s*ka\s*kam|आज\s*का\s*काम/.test(t)) {
+    return 'briefing'
+  }
+  return null
+}
+
 export function titleCase(s) {
   return s.replace(/(^|\s)([a-z])/g, (_, a, b) => a + b.toUpperCase())
 }

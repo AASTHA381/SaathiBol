@@ -17,6 +17,7 @@ export default function App() {
   const [page, setPage] = useState(ashaRoute)
   const [portalSession, setPortalSession] = useState(loadPortalSession)
   const [settings, setSettings] = useSettings()
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [askLang, setAskLang] = useState('hi')
   const online = useOnline()
   const offlineReady = useOfflineReady()
@@ -103,10 +104,17 @@ export default function App() {
               <small>Saathi Bol · ASHA</small>
             </div>
           </div>
-          <span className={`net ${online ? 'on' : 'off'}`}>
-            {online ? '● Online' : '● Offline'}
-            {offlineReady && <em> · ✓ offline-ready</em>}
-          </span>
+          <div className="portal-top-right">
+            <span className={`net ${online ? 'on' : 'off'}`}>
+              {online ? '● Online' : '● Offline'}
+              {offlineReady && <em> · ✓ offline-ready</em>}
+            </span>
+            {page === 'visit' && (
+              <button className="gear-btn" onClick={() => setSettingsOpen(true)} aria-label="Open settings">
+                ⚙️
+              </button>
+            )}
+          </div>
         </header>
 
         <nav className="tabs">
@@ -116,7 +124,17 @@ export default function App() {
       </div>
 
       {page === 'visit' && (
-        <Visit settings={settings} setSettings={setSettings} headphones={headphones} online={online} cases={cases} vaccines={vaccines} />
+        <Visit
+          settings={settings}
+          setSettings={setSettings}
+          settingsOpen={settingsOpen}
+          setSettingsOpen={setSettingsOpen}
+          headphones={headphones}
+          online={online}
+          cases={cases}
+          vaccines={vaccines}
+          goAsk={() => go('ask')}
+        />
       )}
       {page === 'ask' && <Ask lang={askLang} setLang={setAskLang} />}
     </div>

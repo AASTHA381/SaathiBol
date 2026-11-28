@@ -5,6 +5,7 @@ import PhotoCapture from '../components/PhotoCapture.jsx'
 import ResultCard from '../components/ResultCard.jsx'
 import ReturningCard from '../components/ReturningCard.jsx'
 import ScreenShield from '../components/ScreenShield.jsx'
+import SettingsDrawer from '../components/SettingsDrawer.jsx'
 import SymptomPicker from '../components/SymptomPicker.jsx'
 import VaccineCard from '../components/VaccineCard.jsx'
 import { LevelMeter, MicButton, RecordingBadge, ReplyBox } from '../components/Voice.jsx'
@@ -16,17 +17,33 @@ import { patientVaccineKey } from '../lib/vaccines.js'
 
 const NOTICES = {
   'offline-stt': ['इंटरनेट नहीं है, इसलिए आवाज़ पहचान बंद है। आइकन से चुनिए।', 'No internet, so speech recognition is off. Use the icons — rules and saved cases still work offline.'],
-  'mic-denied': ['माइक की अनुमति नहीं मिली। आइकन से चुनिए या डेमो चलाइए।', 'Microphone not allowed. Use the icons or play the demo.'],
-  'no-speech-api': ['इस ब्राउज़र में आवाज़ पहचान नहीं है — डेमो चल रहा है। Chrome (Android) में खोलिए।', 'This browser has no speech recognition, so a demo is playing. Open in Chrome on Android.'],
+  'mic-denied': ['माइक की अनुमति नहीं मिली। आइकन से चुनिए।', 'Microphone not allowed. Please tap the icons below.'],
+  'no-speech-api': ['इस ब्राउज़र में आवाज़ पहचान नहीं है — Chrome (Android) में खोलिए या आइकन चुनिए।', 'This browser has no speech recognition. Open in Chrome or tap icons.'],
 }
 
-export default function Visit({ settings, setSettings, headphones, online, cases, vaccines = {} }) {
+export default function Visit({
+  settings,
+  setSettings,
+  settingsOpen = false,
+  setSettingsOpen = () => {},
+  headphones,
+  online,
+  cases,
+  vaccines = {},
+  goAsk = () => {},
+}) {
   const [shieldOn, setShieldOn] = useState(false)
+  const [photoOpen, setPhotoOpen] = useState(false)
+
   const saathi = useSaathi({
     ptt: settings.ptt,
     privateMode: settings.privateMode || shieldOn,
     headphonesOk: headphones.ok,
     online,
+    onCommand: (cmd) => {
+      if (cmd === 'hide_screen') setShieldOn(true)
+      else if (cmd === 'open_ask') goAsk()
+    },
   })
   const { lang, status, running } = saathi
   const t = (hi, en) => (lang === 'en' ? en : hi)
@@ -41,7 +58,14 @@ export default function Visit({ settings, setSettings, headphones, online, cases
   const privateBlocked = settings.privateMode && !headphones.ok
 
   return (
-    <main className="page">
+    <main className="page visit-hero">
+      {!running && !resultCase && (
+        <button className="briefing-pill" onClick={saathi.playBriefing}>
+          <span>☀️ {t('आज का काम सुनें', 'Hear today’s briefing')}</span>
+          <small>{t('बोलकर सुनें ›', 'Voice brief ›')}</small>
+        </button>
+      )}
+
       {saathi.notice && (
         <div className="banner warn">
           {NOTICES[saathi.notice][lang === 'en' ? 1 : 0]}
@@ -50,8 +74,8 @@ export default function Visit({ settings, setSettings, headphones, online, cases
       {saathi.voice.mode === 'fallback' && (
         <div className="banner info">
           {t(
-            'इस फ़ोन में हिंदी आवाज़ नहीं है, इसलिए रोमन हिंदी अंग्रेज़ी आवाज़ में सुना रहे हैं। बेहतर आवाज़ के लिए फ़ोन की सेटिंग में हिंदी वॉइस डाउनलोड कीजिए।',
-            'No Hindi voice on this device, so replies are read in Roman Hindi by an English voice. Install a Hindi voice in the device settings for better speech.',
+            'इस फ़ोन में हिंदी आवाज़ नहीं है, इसलिए रोमन हिंदी अंग्रेज़ी आवाज़ में सुना रहे हैं।',
+            'No Hindi voice on this device; reading Roman Hindi with an English voice.',
           )}
         </div>
       )}
@@ -60,7 +84,7 @@ export default function Visit({ settings, setSettings, headphones, online, cases
       )}
       {saathi.voice.blocked && (
         <div className="banner warn">
-          🔇 {t('आवाज़ नहीं आ रही? फ़ोन का वॉल्यूम बढ़ाइए, साइलेंट स्विच बंद कीजिए, फिर टेस्ट दबाइए।', 'Not hearing anything? Turn the volume up, switch off silent mode, then tap Test.')}
+          🔇 {t('आवाज़ नहीं आ रही? फ़ोन का वॉल्यूम बढ़ाइए, फिर टेस्ट दबाइए।', 'Not hearing anything? Turn volume up, then tap Test.')}
           <button onClick={saathi.testVoice}>🔊 {t('आवाज़ जाँचें', 'Test voice')}</button>
         </div>
       )}
@@ -106,6 +130,34 @@ export default function Visit({ settings, setSettings, headphones, online, cases
         </>
       )}
 
+      {/* Clean 4-button Voice-First Quick Dock (Option A + B mix) */}
+      <div className="quick-dock" role="toolbar" aria-label="Quick actions">
+        <button className="dock-btn" onClick={() => setShieldOn(true)}>
+          <span>👁️</span>
+          <small>{t('छुपाएं', 'Hide')}</small>
+        </button>
+        <button
+          className={`dock-btn ${photoOpen || saathi.photo ? 'sel' : ''}`}
+          disabled={Boolean(saathi.patient.private) || Boolean(resultCase)}
+          onClick={() => setPhotoOpen(!photoOpen)}
+        >
+          <span>📷</span>
+          <small>{saathi.photo ? t('फ़ोटो ✓', 'Photo ✓') : t('फ़ोटो', 'Photo')}</small>
+        </button>
+        <button className="dock-btn" onClick={saathi.openPicker}>
+          <span>🖐️</span>
+          <small>{t('आइकन', 'Icons')}</small>
+        </button>
+        <button className="dock-btn" onClick={() => setSettingsOpen(true)}>
+          <span>⚙️</span>
+          <small>{t('सेटिंग्स', 'More')}</small>
+        </button>
+      </div>
+
+      {photoOpen && !resultCase && (
+        <PhotoCapture photo={saathi.photo} onChange={saathi.setPhoto} lang={lang} disabled={Boolean(saathi.patient.private)} />
+      )}
+
       {prior.length > 0 && !resultCase && <ReturningCard visits={prior} lang={lang} vaccines={vaccines} />}
 
       <PatientCard patient={saathi.patient} lang={lang} privateMode={settings.privateMode} live={Boolean(live)} />
@@ -117,46 +169,6 @@ export default function Visit({ settings, setSettings, headphones, online, cases
         onToggle={toggleVaccine}
       />
 
-      {!resultCase && (
-        <PhotoCapture photo={saathi.photo} onChange={saathi.setPhoto} lang={lang} disabled={Boolean(saathi.patient.private)} />
-      )}
-
-      <section className="card controls">
-        <div className="control">
-          <span>बटन <small>Button</small></span>
-          <div className="seg">
-            <button className={!settings.ptt ? 'sel' : ''} onClick={() => setSettings({ ptt: false })}>Tap</button>
-            <button className={settings.ptt ? 'sel' : ''} onClick={() => setSettings({ ptt: true })}>Hold to talk</button>
-          </div>
-        </div>
-        <div className="control">
-          <span>भाषा <small>Reply language</small></span>
-          <div className="seg">
-            <button className={lang === 'hi' ? 'sel' : ''} onClick={() => saathi.setLang('hi')}>हिंदी</button>
-            <button className={lang === 'en' ? 'sel' : ''} onClick={() => saathi.setLang('en')}>English</button>
-          </div>
-        </div>
-        <div className="control">
-          <span>🎧 प्राइवेट मोड <small>Headphones only</small></span>
-          <button className={`switch ${settings.privateMode ? 'on' : ''}`} role="switch" aria-checked={settings.privateMode} onClick={() => setSettings({ privateMode: !settings.privateMode })}>
-            <span />
-          </button>
-        </div>
-        <button className="shield-open" onClick={() => setShieldOn(true)}>
-          👁️ {t('सुरक्षित स्क्रीन (पास कोई हो तो छिपाएँ)', 'Hide screen (family nearby)')}
-        </button>
-        <button className="test-voice" onClick={saathi.testVoice} disabled={saathi.voice.mode === 'none'}>
-          🔊 {t('आवाज़ जाँचें', 'Test voice')}
-          <small>{saathi.voice.mode === 'fallback' ? t('· अंग्रेज़ी आवाज़', '· English voice') : saathi.voice.voiceName ? `· ${saathi.voice.voiceName}` : ''}</small>
-        </button>
-        <button className="picker-open" onClick={saathi.openPicker}>
-          🖐️ {t('आइकन छूकर चुनिए', 'Tap icons instead of speaking')}
-        </button>
-        <p className="muted tiny">
-          🔒 {t('आवाज़ कभी सेव नहीं होती। सिर्फ़ विज़िट का टेक्स्ट इस फ़ोन में रखा जाता है।', 'Audio is never stored. Only the text of the visit is kept on this phone.')}
-        </p>
-      </section>
-
       {saathi.picker && (
         <SymptomPicker
           lang={lang}
@@ -167,6 +179,18 @@ export default function Visit({ settings, setSettings, headphones, online, cases
           onSubmit={saathi.submitPicker}
         />
       )}
+
+      <SettingsDrawer
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        settings={settings}
+        setSettings={setSettings}
+        lang={lang}
+        setLang={saathi.setLang}
+        voice={saathi.voice}
+        onTestVoice={saathi.testVoice}
+      />
+
       {shieldOn && <ScreenShield lang={lang} onClose={() => setShieldOn(false)} />}
     </main>
   )
