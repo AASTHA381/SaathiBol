@@ -1,4 +1,4 @@
-import { hasClip, loadClipManifest, playClip, primeAudio, stopClip } from './clips.js'
+import { hasClip, loadClipManifest, playClip, playLiveTts, primeAudio, stopClip } from './clips.js'
 
 const synth = typeof window !== 'undefined' ? window.speechSynthesis : null
 
@@ -139,7 +139,7 @@ export async function speakText(phrase, { lang = 'hi', rate = 0.9 } = {}) {
   await loadClipManifest()
   if (gen !== speechGen) return
 
-  // 1. Exact pre-recorded clip for the whole sentence.
+  // 1. Exact pre-recorded SwaraNeural MP3 clip for the whole sentence (0ms, works offline).
   if (hasClip(lang, clipText)) {
     const r = await playClip(lang, clipText)
     if (r === 'ok') {
@@ -148,7 +148,17 @@ export async function speakText(phrase, { lang = 'hi', rate = 0.9 } = {}) {
     }
   }
 
-  // 2. Structured read-back whose parts are ALL pre-recorded clips (age,
+  // 2. Live SwaraNeural / NeerjaNeural TTS via /api/tts for ANY dynamic sentence
+  // (Groq Q&A answers, custom patient names, live briefing answers) — smooth human voice!
+  if (clipText && gen === speechGen) {
+    const live = await playLiveTts(lang, clipText)
+    if (live === 'ok' || gen !== speechGen) {
+      if (live === 'ok') setStatus({ blocked: false })
+      return
+    }
+  }
+
+  // 3. Offline fallback: structured read-back whose parts are ALL pre-recorded clips.
   // duration, symptoms, status, "Sahi hai?"). Play them back-to-back so the
   // ASHA hears every single detail aloud without depending on browser TTS.
   const parts = phrase.parts?.length ? phrase.parts : null

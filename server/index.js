@@ -3,6 +3,7 @@ import { createReadStream, existsSync, statSync } from 'node:fs'
 import http from 'node:http'
 import { extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts'
 import { answerLocal } from '../src/lib/knowledge.js'
 import { detectOutbreaks } from '../src/lib/radar.js'
 import { scanSensitive } from '../src/lib/sensitive.js'
@@ -100,6 +101,7 @@ export function createServer({ dbPath = defaultDbPath(), distDir = resolve(proce
   const store = createStore(dbPath)
   const users = loadPortalUsers()
   const sessions = new Map() // token -> user
+  const ttsCache = new Map() // `${lang}|${text}` -> Buffer (capped at 60 entries)
 
   const authUser = (req) => {
     const hdr = req.headers.authorization || ''
@@ -251,6 +253,30 @@ export function createServer({ dbPath = defaultDbPath(), distDir = resolve(proce
           return sendJson(res, 200, { ok: true, provider: 'groq-whisper', text: String(gData.text || '').trim() })
         }
         return sendJson(res, 200, { keyNotSet: true, message: 'No cloud STT key set; use browser Web Speech API.' })
+      }
+
+      if (pathname === '/api/tts' && method === 'POST') {
+        const body = await readJson(req)
+        const text = String(body.text || '').trim().slice(0, 500)
+        const lang = body.lang === 'en' ? 'en' : 'hi'
+        if (!text) return sendJson(res, 400, { error: 'text required' })
+        const key = `${lang}|${text}`
+        let buf = ttsCache.get(key)
+        if (!buf) {
+          const tts = new MsEdgeTTS()
+          const voice = lang === 'en' ? 'en-IN-NeerjaNeural' : 'hi-IN-SwaraNeural'
+          await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3)
+          const { audioStream } = tts.toStream(text)
+          const chunks = []
+          for await (const c of audioStream) chunks.push(c)
+          tts.close()
+          buf = Buffer.concat(chunks)
+          if (ttsCache.size >= 60) ttsCache.delete(ttsCache.keys().next().value)
+          ttsCache.set(key, buf)
+        }
+        res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'Content-Length': buf.length, 'Cache-Control': 'no-store' })
+        res.end(buf)
+        return
       }
 
       if (pathname === '/api/ask' && method === 'POST') {

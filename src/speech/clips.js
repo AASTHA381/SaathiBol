@@ -44,7 +44,7 @@ export function stopClip() {
 }
 
 // Resolves 'ok' when the clip played to the end, 'failed' if the browser refused or it errored.
-export function playClip(lang, text) {
+export function playAudioUrl(url) {
   return new Promise((resolve) => {
     if (!audio) return resolve('failed')
     let done = false
@@ -63,7 +63,34 @@ export function playClip(lang, text) {
     audio.volume = 1
     audio.onended = () => finish('ok')
     audio.onerror = () => finish('failed')
-    audio.src = `${BASE}${clipId(lang, text)}.mp3`
+    audio.src = url
     audio.play().catch(() => finish('failed'))
   })
+}
+
+export function playClip(lang, text) {
+  return playAudioUrl(`${BASE}${clipId(lang, text)}.mp3`)
+}
+
+// Live neural TTS via /api/tts (hi-IN-SwaraNeural / en-IN-NeerjaNeural) for
+// dynamic Groq answers and custom patient names. Falls back gracefully offline.
+export async function playLiveTts(lang, text) {
+  if (!audio || !text || (typeof navigator !== 'undefined' && !navigator.onLine)) return 'failed'
+  try {
+    const res = await fetch('/api/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lang, text }),
+    })
+    if (!res.ok) return 'failed'
+    const blob = await res.blob()
+    const blobUrl = URL.createObjectURL(blob)
+    try {
+      return await playAudioUrl(blobUrl)
+    } finally {
+      URL.revokeObjectURL(blobUrl)
+    }
+  } catch {
+    return 'failed'
+  }
 }
